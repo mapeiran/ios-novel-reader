@@ -14,6 +14,8 @@ struct BookDetailView: View {
     @ObservedObject private var statsStore = ReadingStatsStore.shared
     @State private var coverCandidates: [CoverCandidate] = []
     @State private var showCoverMatch = false
+    @State private var newRoleName = ""
+    @State private var newRoleColor: Color = .yellow
     let onRead: (Book) -> Void
 
     init(book: Book, onRead: @escaping (Book) -> Void = { _ in }) {
@@ -113,6 +115,28 @@ struct BookDetailView: View {
                     row("翻页", "\(bookPages) 次")
                 }
 
+                Section("角色高亮") {
+                    ForEach(book.roles ?? []) { role in
+                        HStack {
+                            Circle().fill(Color(UIColor(hexString: role.colorHex) ?? .systemYellow))
+                                .frame(width: 14, height: 14)
+                            Text(role.name)
+                            Spacer()
+                            Button(role: .destructive) { removeRole(role) } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                        }
+                    }
+                    HStack {
+                        TextField("角色名", text: $newRoleName)
+                        ColorPicker("", selection: $newRoleColor, supportsOpacity: false)
+                        Button("添加") { addRole() }
+                            .disabled(newRoleName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                    Text("阅读时角色名会按这里的颜色染色")
+                        .font(.caption).foregroundColor(.secondary)
+                }
+
                 Section("文件信息") {
                     row("字数", "\(book.totalChars) 字")
                     row("文件大小", byteText(book.fileSize))
@@ -189,6 +213,21 @@ struct BookDetailView: View {
         s += "\n\(book.chapterCount) 章 · \(book.totalChars) 字 · 阅读进度 \(Int(book.progress * 100))%"
         if let r = book.review, !r.isEmpty { s += "\n我的书评：\(r)" }
         return s
+    }
+
+    private func addRole() {
+        let n = newRoleName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { return }
+        var r = book.roles ?? []
+        r.append(BookRole(name: n, colorHex: UIColor(newRoleColor).hexRGB))
+        book.roles = r
+        library.update(book)
+        newRoleName = ""
+    }
+
+    private func removeRole(_ role: BookRole) {
+        book.roles?.removeAll { $0.id == role.id }
+        library.update(book)
     }
 
     private func matchCoverOnline() {

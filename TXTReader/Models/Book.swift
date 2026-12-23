@@ -38,4 +38,6 @@ struct Book: Codable, Identifiable, Hashable {
     var pinned: Bool?
     /// 漫画书（zip 图片）
     var isComic: Bool?
+    /// 角色高亮配置（可选）
+    var roles: [BookRole]?
 }

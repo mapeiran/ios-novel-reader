@@ -840,15 +840,17 @@ final class ReaderViewController: UIViewController {
 
     /// 给页面 attributed string 叠加划线底色
     private func displayContent(for page: PageModel) -> NSAttributedString {
-        guard !highlightStore.highlights.isEmpty,
-              viewModel.chapters.indices.contains(page.chapterIndex) else { return page.content }
+        guard viewModel.chapters.indices.contains(page.chapterIndex) else { return page.content }
+        let roles = viewModel.book.roles ?? []
+        guard !highlightStore.highlights.isEmpty || !roles.isEmpty else { return page.content }
+
         let chapter = viewModel.chapters[page.chapterIndex]
         let pageStart = chapter.start + page.range.location
         let pageEnd = pageStart + page.range.length
         let applicable = highlightStore.highlights.filter {
             $0.bookId == viewModel.book.id && $0.charOffset < pageEnd && $0.charOffset + $0.length > pageStart
         }
-        guard !applicable.isEmpty else { return page.content }
+        guard !applicable.isEmpty || !roles.isEmpty else { return page.content }
 
         let m = NSMutableAttributedString(attributedString: page.content)
         for h in applicable {
@@ -860,6 +862,22 @@ final class ReaderViewController: UIViewController {
             m.addAttribute(.backgroundColor, value: color.withAlphaComponent(0.35), range: range)
             m.addAttribute(.underlineStyle, value: NSUnderlineStyle.thick.rawValue, range: range)
             m.addAttribute(.underlineColor, value: color, range: range)
+        }
+
+        if !roles.isEmpty {
+            let ns = m.string as NSString
+            for role in roles {
+                guard !role.name.isEmpty, let color = UIColor(hexString: role.colorHex) else { continue }
+                var search = NSRange(location: 0, length: ns.length)
+                while search.location < ns.length {
+                    let found = ns.range(of: role.name, options: [], range: search)
+                    if found.location == NSNotFound { break }
+                    m.addAttribute(.foregroundColor, value: color, range: found)
+                    let next = found.location + max(found.length, 1)
+                    if next >= ns.length { break }
+                    search = NSRange(location: next, length: ns.length - next)
+                }
+            }
         }
         return m
     }
