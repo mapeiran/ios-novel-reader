@@ -2,6 +2,7 @@ import UIKit
 
 /// 排版参数 → 富文本
 struct Typography {
+    var fontName: String = ""
     var fontSize: CGFloat = 18
     var lineSpacing: CGFloat = 6
     var paragraphSpacing: CGFloat = 12
@@ -12,7 +13,12 @@ struct Typography {
 
     func attributedString(for text: String) -> NSAttributedString {
         let source = simplified ? EncodingDetector.toSimplified(text) : text
-        let font = UIFont(name: "PingFangSC-Regular", size: fontSize) ?? UIFont.systemFont(ofSize: fontSize)
+        let font: UIFont
+        if !fontName.isEmpty, let custom = UIFont(name: fontName, size: fontSize) {
+            font = custom
+        } else {
+            font = UIFont.systemFont(ofSize: fontSize)
+        }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = lineSpacing
         paragraph.paragraphSpacing = paragraphSpacing

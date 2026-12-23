@@ -11,6 +11,7 @@ struct ReaderSettingsContent: View {
             }
 
             Section("字体") {
+                NavigationLink("字体管理") { FontSettingsView() }
                 HStack {
                     Text("字号")
                     Slider(value: $settings.fontSize, in: 12...36, step: 1)

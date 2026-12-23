@@ -17,6 +17,7 @@ enum PageTurnStyle: String, CaseIterable, Identifiable {
 final class ReaderSettings: ObservableObject {
     static let shared = ReaderSettings()
 
+    @Published var fontName: String { didSet { defaults.set(fontName, forKey: "reader.fontName") } }
     @Published var fontSize: CGFloat { didSet { defaults.set(Double(fontSize), forKey: "reader.fontSize") } }
     @Published var lineSpacing: CGFloat { didSet { defaults.set(Double(lineSpacing), forKey: "reader.lineSpacing") } }
     @Published var paragraphSpacing: CGFloat { didSet { defaults.set(Double(paragraphSpacing), forKey: "reader.paragraphSpacing") } }
@@ -35,6 +36,7 @@ final class ReaderSettings: ObservableObject {
 
     private init() {
         let d = UserDefaults.standard
+        fontName = d.string(forKey: "reader.fontName") ?? ""
         fontSize = d.object(forKey: "reader.fontSize") != nil ? CGFloat(d.double(forKey: "reader.fontSize")) : 18
         lineSpacing = d.object(forKey: "reader.lineSpacing") != nil ? CGFloat(d.double(forKey: "reader.lineSpacing")) : 6
         paragraphSpacing = d.object(forKey: "reader.paragraphSpacing") != nil ? CGFloat(d.double(forKey: "reader.paragraphSpacing")) : 12
@@ -53,7 +55,8 @@ final class ReaderSettings: ObservableObject {
     var theme: ReaderTheme { ReaderTheme.theme(for: themeKey) }
 
     var typography: Typography {
-        Typography(fontSize: fontSize,
+        Typography(fontName: fontName,
+                   fontSize: fontSize,
                    lineSpacing: lineSpacing,
                    paragraphSpacing: paragraphSpacing,
                    letterSpacing: letterSpacing,
