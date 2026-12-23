@@ -19,13 +19,18 @@ struct ReaderSettingsContent: View {
                 }
             }
 
-            Section("阅读主题") {
-                ThemePickerGrid(selection: $settings.themeKey)
-                PhotosPicker(selection: $bgItem, matching: .images) { Text("选择阅读背景图") }
-                if bgStore.imageData != nil {
-                    Button("移除阅读背景图", role: .destructive) { bgStore.clear() }
+            Section("排版") {
+                Toggle("首行缩进", isOn: $settings.firstLineIndent)
+                Picker("对齐方式", selection: $settings.textAlignment) {
+                    ForEach(ReaderTextAlignment.allCases) { Text($0.rawValue).tag($0) }
                 }
-                NavigationLink("主题管理（导入 / 导出）") { ThemeManagerView() }
+                NavigationLink("间距设置") { ReaderSpacingView() }
+            }
+
+            Section("外观") {
+                Toggle("阅读界面显示状态栏", isOn: $settings.showStatusBar)
+                Toggle("显示滚动条", isOn: $settings.showScrollBar)
+                Toggle("分页底部对齐", isOn: $settings.bottomAlignedPagination)
                 Toggle("深色模式自动切换夜间主题", isOn: $settings.autoNightTheme)
                 if settings.autoNightTheme {
                     Picker("夜间主题", selection: $settings.nightThemeKey) {
@@ -34,62 +39,42 @@ struct ReaderSettingsContent: View {
                         }
                     }
                 }
+                NavigationLink("主题管理（导入 / 导出）") { ThemeManagerView() }
+                PhotosPicker(selection: $bgItem, matching: .images) { Text("选择阅读背景图") }
+                if bgStore.imageData != nil {
+                    Button("移除阅读背景图", role: .destructive) { bgStore.clear() }
+                }
             }
 
-            Section("字体") {
-                NavigationLink("字体管理") { FontSettingsView() }
-                HStack {
-                    Text("字号")
-                    Slider(value: $settings.fontSize, in: 12...36, step: 1)
-                    Text("\(Int(settings.fontSize))").frame(width: 30, alignment: .trailing)
-                }
-                HStack {
-                    Text("行间距")
-                    Slider(value: $settings.lineSpacing, in: 0...20, step: 1)
-                    Text("\(Int(settings.lineSpacing))").frame(width: 30, alignment: .trailing)
-                }
-                HStack {
-                    Text("段间距")
-                    Slider(value: $settings.paragraphSpacing, in: 0...30, step: 1)
-                    Text("\(Int(settings.paragraphSpacing))").frame(width: 30, alignment: .trailing)
-                }
-                HStack {
-                    Text("字间距")
-                    Slider(value: $settings.letterSpacing, in: 0...5, step: 0.5)
-                    Text("\(settings.letterSpacing, specifier: "%.1f")").frame(width: 30, alignment: .trailing)
-                }
-                HStack {
-                    Text("页边距")
-                    Slider(value: $settings.margin, in: 0...40, step: 1)
-                    Text("\(Int(settings.margin))").frame(width: 30, alignment: .trailing)
-                }
-                Toggle("首行缩进", isOn: $settings.firstLineIndent)
-            }
-
-            Section("翻页") {
-                Picker("翻页方式", selection: $settings.pageTurnStyle) {
+            Section("交互") {
+                Picker("翻页模式", selection: $settings.pageTurnStyle) {
                     ForEach(PageTurnStyle.allCases) { Text($0.rawValue).tag($0) }
                 }
                 Toggle("点击翻页", isOn: $settings.tapToTurn)
-                Toggle("音量键翻页", isOn: $settings.volumeKeyTurn)
-                Toggle("iPad 横屏双页", isOn: $settings.dualPageLandscape)
-            }
-
-            Section("更多阅读设置") {
-                Picker("翻页方向", selection: $settings.readingDirection) {
-                    ForEach(ReadingDirection.allCases) { Text($0.rawValue).tag($0) }
-                }
-                Picker("对齐方式", selection: $settings.textAlignment) {
-                    ForEach(ReaderTextAlignment.allCases) { Text($0.rawValue).tag($0) }
-                }
-                Toggle("分页底部对齐", isOn: $settings.bottomAlignedPagination)
-                Toggle("显示状态栏", isOn: $settings.showStatusBar)
-                Toggle("显示滚动条", isOn: $settings.showScrollBar)
                 HStack {
                     Text("点击区域")
                     Slider(value: $settings.tapZoneRatio, in: 0.2...0.45, step: 0.01)
                     Text("\(Int(settings.tapZoneRatio * 100))%").frame(width: 40, alignment: .trailing)
                 }
+                Toggle("音量键翻页", isOn: $settings.volumeKeyTurn)
+                Toggle("iPad 横屏双页", isOn: $settings.dualPageLandscape)
+                Picker("翻页方向", selection: $settings.readingDirection) {
+                    ForEach(ReadingDirection.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Picker("无操作自动熄屏", selection: $settings.autoScreenOffMinutes) {
+                    Text("关闭").tag(0.0)
+                    ForEach([1.0, 3.0, 5.0, 10.0, 15.0, 30.0], id: \.self) { m in
+                        Text("\(Int(m)) 分钟").tag(m)
+                    }
+                }
+            }
+
+            Section("阅读主题") {
+                ThemePickerGrid(selection: $settings.themeKey)
+            }
+
+            Section("字体") {
+                NavigationLink("字体管理") { FontSettingsView() }
             }
 
             Section("听书") {
@@ -120,12 +105,6 @@ struct ReaderSettingsContent: View {
                 Toggle("繁体转简体", isOn: $settings.simplifiedChinese)
                 Toggle("阅读时常亮", isOn: $settings.keepScreenOn)
                 Stepper("自动阅读间隔：\(Int(settings.autoReadInterval)) 秒", value: $settings.autoReadInterval, in: 5...120, step: 5)
-                Picker("无操作自动熄屏", selection: $settings.autoScreenOffMinutes) {
-                    Text("关闭").tag(0.0)
-                    ForEach([1.0, 3.0, 5.0, 10.0, 15.0, 30.0], id: \.self) { m in
-                        Text("\(Int(m)) 分钟").tag(m)
-                    }
-                }
             }
         }
         .scrollContentBackground(.hidden)
@@ -138,6 +117,43 @@ struct ReaderSettingsContent: View {
                 }
             }
         }
+    }
+}
+
+/// Readingo 风格「间距设置」子页
+struct ReaderSpacingView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            HStack {
+                Text("字号")
+                Slider(value: $settings.fontSize, in: 12...36, step: 1)
+                Text("\(Int(settings.fontSize))").frame(width: 30, alignment: .trailing)
+            }
+            HStack {
+                Text("行间距")
+                Slider(value: $settings.lineSpacing, in: 0...20, step: 1)
+                Text("\(Int(settings.lineSpacing))").frame(width: 30, alignment: .trailing)
+            }
+            HStack {
+                Text("段间距")
+                Slider(value: $settings.paragraphSpacing, in: 0...30, step: 1)
+                Text("\(Int(settings.paragraphSpacing))").frame(width: 30, alignment: .trailing)
+            }
+            HStack {
+                Text("字间距")
+                Slider(value: $settings.letterSpacing, in: 0...5, step: 0.5)
+                Text("\(settings.letterSpacing, specifier: "%.1f")").frame(width: 30, alignment: .trailing)
+            }
+            HStack {
+                Text("页边距")
+                Slider(value: $settings.margin, in: 0...40, step: 1)
+                Text("\(Int(settings.margin))").frame(width: 30, alignment: .trailing)
+            }
+        }
+        .navigationTitle("间距设置")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -20,6 +20,7 @@ extension Notification.Name {
 struct ReadingoShellView: View {
     @State private var tab: AppRootTab = .shelf
     @State private var showShelfSearch = false
+    @State private var debugShowReaderSettings = false
     @Environment(\.appPalette) private var palette
 
     var body: some View {
@@ -36,6 +37,13 @@ struct ReadingoShellView: View {
         }
         .background(palette.background.ignoresSafeArea())
         .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
+        .sheet(isPresented: $debugShowReaderSettings) {
+            NavigationStack {
+                ReaderSettingsContent()
+                    .navigationTitle("阅读设置")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
         .onAppear {
             let a = ProcessInfo.processInfo.arguments
             if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count {
@@ -46,6 +54,9 @@ struct ReadingoShellView: View {
                 case "me", "我的": tab = .me
                 default: break
                 }
+            }
+            if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "reader" {
+                debugShowReaderSettings = true
             }
         }
     }
