@@ -30,5 +30,10 @@ final class BookmarkStore: ObservableObject {
         bookmarks.contains { $0.bookId == bookId && $0.chapterIndex == chapterIndex && $0.charOffset == charOffset }
     }
 
+    func replaceAll(_ list: [Bookmark]) {
+        bookmarks = list
+        save()
+    }
+
     private func save() { storage.write(bookmarks, to: storage.bookmarksFile) }
 }

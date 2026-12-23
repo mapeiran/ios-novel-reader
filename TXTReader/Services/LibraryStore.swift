@@ -70,6 +70,18 @@ final class LibraryStore: ObservableObject {
         chaptersMap[book.id.uuidString] ?? []
     }
 
+    var allRecords: [ReadingRecord] { Array(records.values) }
+
+    func replaceAll(_ newBooks: [Book], chapterMap: [String: [Chapter]], recordMap: [String: ReadingRecord]) {
+        books = newBooks
+        chaptersMap = chapterMap
+        records = recordMap
+        for i in books.indices {
+            if let r = records[books[i].id.uuidString] { books[i].progress = r.percent }
+        }
+        saveBooks(); saveChapters(); saveRecords()
+    }
+
     func add(_ book: Book, chapters: [Chapter]) {
         books.append(book)
         chaptersMap[book.id.uuidString] = chapters

@@ -1,7 +1,27 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+struct BackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var data: Data
+
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
 
 struct SettingsView: View {
     @EnvironmentObject var settings: ReaderSettings
+    @EnvironmentObject var library: LibraryStore
+
+    @State private var backupDocument: BackupDocument?
+    @State private var showExporter = false
+    @State private var showBackupImporter = false
+    @State private var backupMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -10,6 +30,12 @@ struct SettingsView: View {
                     NavigationLink("阅读设置") {
                         ReaderSettingsContent().navigationTitle("阅读设置")
                     }
+                }
+                Section("备份与恢复") {
+                    Button("导出备份") { exportBackup() }
+                    Button("导入备份") { showBackupImporter = true }
+                    Text("备份包含书库、正文、章节、书签、阅读进度与统计")
+                        .font(.caption).foregroundColor(.secondary)
                 }
                 Section("关于") {
                     HStack {
@@ -23,6 +49,54 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("设置")
+            .fileExporter(isPresented: $showExporter, document: backupDocument,
+                          contentType: .json, defaultFilename: backupFilename) { result in
+                if case .failure(let error) = result {
+                    backupMessage = "导出失败：\(error.localizedDescription)"
+                }
+            }
+            .fileImporter(isPresented: $showBackupImporter, allowedContentTypes: [.json],
+                          allowsMultipleSelection: false) { result in
+                handleBackupImport(result)
+            }
+            .alert("提示", isPresented: Binding(get: { backupMessage != nil },
+                                               set: { if !$0 { backupMessage = nil } })) {
+                Button("好", role: .cancel) { backupMessage = nil }
+            } message: { Text(backupMessage ?? "") }
+        }
+    }
+
+    private var backupFilename: String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyyMMdd-HHmm"
+        return "TXTReaderBackup-" + f.string(from: Date())
+    }
+
+    private func exportBackup() {
+        do {
+            let data = try BackupService.makeBackup(library: library)
+            backupDocument = BackupDocument(data: data)
+            showExporter = true
+        } catch {
+            backupMessage = "导出失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func handleBackupImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            backupMessage = "导入失败：\(error.localizedDescription)"
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                try BackupService.restore(data: data, library: library)
+                backupMessage = "已恢复 \(library.books.count) 本书"
+            } catch {
+                backupMessage = "恢复失败：\(error.localizedDescription)"
+            }
         }
     }
 

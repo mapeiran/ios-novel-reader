@@ -50,6 +50,11 @@ final class ReadingStatsStore: ObservableObject {
     var readingDays: Int { stats.daily.filter { $0.value.seconds > 0 }.count }
     var bookCount: Int { stats.openedBookIDs.count }
 
+    func replace(with newStats: ReadingStats) {
+        stats = newStats
+        save()
+    }
+
     private func save() { storage.write(stats, to: storage.statsFile) }
 
     static func dayKey(_ date: Date = Date()) -> String {
