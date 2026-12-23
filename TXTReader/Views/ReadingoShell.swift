@@ -25,6 +25,7 @@ struct ReadingoShellView: View {
     @State private var debugShowAppearance = false
     @State private var debugShowSoftware = false
     @State private var debugShowAdvanced = false
+    @State private var debugShowStorage = false
     @Environment(\.appPalette) private var palette
 
     var body: some View {
@@ -43,6 +44,7 @@ struct ReadingoShellView: View {
         .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
         .sheet(isPresented: $debugShowSoftware) { NavigationStack { SettingsView() } }
         .sheet(isPresented: $debugShowAdvanced) { NavigationStack { AdvancedSettingsView() } }
+        .sheet(isPresented: $debugShowStorage) { NavigationStack { StorageCleanView() } }
         .sheet(isPresented: $debugShowAppearance) {
             NavigationStack { AppThemeSettingsView() }
         }
@@ -69,6 +71,9 @@ struct ReadingoShellView: View {
             }
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "advanced" {
                 debugShowAdvanced = true
+            }
+            if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "storage" {
+                debugShowStorage = true
             }
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "reader" {
                 debugShowReaderSettings = true
@@ -243,7 +248,7 @@ struct MeHubView: View {
                 }
                 Section("系统") {
                     NavigationLink { SettingsView() } label: { Label("备份与恢复", systemImage: "arrow.triangle.2.circlepath") }
-                    NavigationLink { ReadingStatsDetailView() } label: { Label("存储空间整理", systemImage: "internaldrive") }
+                    NavigationLink { StorageCleanView() } label: { Label("存储空间整理", systemImage: "internaldrive") }
                     NavigationLink { ReadingReportView() } label: { Label("年度阅读报告", systemImage: "calendar") }
                 }
                 Section("其它") {
