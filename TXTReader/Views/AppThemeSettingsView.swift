@@ -63,6 +63,7 @@ struct AppThemeSettingsView: View {
     @ObservedObject private var header = ShelfHeaderStore.shared
     @Environment(\.colorScheme) private var scheme
     @State private var photoItem: PhotosPickerItem?
+    @State private var currentIcon: String? = UIApplication.shared.alternateIconName
 
     private var dark: Bool { scheme == .dark }
 
@@ -105,6 +106,22 @@ struct AppThemeSettingsView: View {
                     }
                 }
             }
+            Section("App 图标") {
+                ForEach(AppIconManager.options) { opt in
+                    Button {
+                        AppIconManager.set(opt.name)
+                        currentIcon = opt.name
+                    } label: {
+                        HStack {
+                            Text(opt.title)
+                            Spacer()
+                            if currentIcon == opt.name { Image(systemName: "checkmark").foregroundColor(.accentColor) }
+                        }
+                    }
+                    .foregroundColor(.primary)
+                }
+            }
+
             Section("主题关联字体") {
                 Picker("关联字体（选择该主题时自动应用）", selection: Binding(
                     get: { store.associatedFonts[store.selectedID] ?? "" },

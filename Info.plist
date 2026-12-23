@@ -57,6 +57,48 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconFiles</key>
+			<array>
+				<string>AppIcon</string>
+			</array>
+			<key>CFBundleIconName</key>
+			<string>AppIcon</string>
+		</dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>AppIconSky</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconSky</string>
+				</array>
+				<key>CFBundleIconName</key>
+				<string>AppIconSky</string>
+			</dict>
+			<key>AppIconCoral</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconCoral</string>
+				</array>
+				<key>CFBundleIconName</key>
+				<string>AppIconCoral</string>
+			</dict>
+			<key>AppIconBamboo</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconBamboo</string>
+				</array>
+				<key>CFBundleIconName</key>
+				<string>AppIconBamboo</string>
+			</dict>
+		</dict>
+	</dict>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
