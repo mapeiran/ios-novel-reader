@@ -14,13 +14,13 @@ struct AdvancedSettingsView: View {
                 NavigationLink { AppThemeSettingsView() } label: { Label("应用图标", systemImage: "app.badge") }
             }
             Section("阅读") {
-                NavigationLink { ReaderSettingsContent() } label: { Label("功能设置", systemImage: "switch.2") }
-                NavigationLink { ReaderSettingsContent() } label: { Label("界面设置", systemImage: "rectangle.on.rectangle") }
+                NavigationLink { FunctionSettingsView() } label: { Label("功能设置", systemImage: "switch.2") }
+                NavigationLink { InterfaceSettingsView() } label: { Label("界面设置", systemImage: "rectangle.on.rectangle") }
                 NavigationLink { ReaderSettingsContent() } label: { Label("划线设置", systemImage: "pencil.tip") }
-                NavigationLink { ReaderSpacingView() } label: { Label("排版设置", systemImage: "text.alignleft") }
+                NavigationLink { LayoutSettingsView() } label: { Label("排版设置", systemImage: "text.alignleft") }
             }
             Section("交互") {
-                NavigationLink { ReaderSettingsContent() } label: { Label("交互设置", systemImage: "hand.tap") }
+                NavigationLink { InteractionSettingsView() } label: { Label("交互设置", systemImage: "hand.tap") }
             }
             Section("功能设置") {
                 NavigationLink { SettingsView() } label: { Label("导入设置", systemImage: "square.and.arrow.down") }
@@ -30,5 +30,105 @@ struct AdvancedSettingsView: View {
         .scrollContentBackground(.hidden)
         .background(palette.background.ignoresSafeArea())
         .navigationTitle("高级设置")
+    }
+}
+
+/// 排版设置
+struct LayoutSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("排版") {
+                Toggle("首行缩进", isOn: $settings.firstLineIndent)
+                Picker("对齐方式", selection: $settings.textAlignment) {
+                    ForEach(ReaderTextAlignment.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Toggle("分页底部对齐", isOn: $settings.bottomAlignedPagination)
+                Picker("翻页方向", selection: $settings.readingDirection) {
+                    ForEach(ReadingDirection.allCases) { Text($0.rawValue).tag($0) }
+                }
+                NavigationLink("间距设置") { ReaderSpacingView() }
+            }
+        }
+        .navigationTitle("排版设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 界面设置
+struct InterfaceSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("界面") {
+                Toggle("阅读界面显示状态栏", isOn: $settings.showStatusBar)
+                Toggle("显示滚动条", isOn: $settings.showScrollBar)
+                Toggle("分页底部对齐", isOn: $settings.bottomAlignedPagination)
+                Picker("翻页模式", selection: $settings.pageTurnStyle) {
+                    ForEach(PageTurnStyle.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Picker("无操作自动熄屏", selection: $settings.autoScreenOffMinutes) {
+                    Text("关闭").tag(0.0)
+                    ForEach([1.0, 3.0, 5.0, 10.0, 15.0, 30.0], id: \.self) { m in
+                        Text("\(Int(m)) 分钟").tag(m)
+                    }
+                }
+            }
+        }
+        .navigationTitle("界面设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 交互设置
+struct InteractionSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("交互") {
+                Toggle("点击翻页", isOn: $settings.tapToTurn)
+                Toggle("音量键翻页", isOn: $settings.volumeKeyTurn)
+                Toggle("iPad 横屏双页", isOn: $settings.dualPageLandscape)
+                Picker("翻页模式", selection: $settings.pageTurnStyle) {
+                    ForEach(PageTurnStyle.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Picker("翻页方向", selection: $settings.readingDirection) {
+                    ForEach(ReadingDirection.allCases) { Text($0.rawValue).tag($0) }
+                }
+                HStack {
+                    Text("点击区域")
+                    Slider(value: $settings.tapZoneRatio, in: 0.2...0.45, step: 0.01)
+                    Text("\(Int(settings.tapZoneRatio * 100))%").frame(width: 40, alignment: .trailing)
+                }
+            }
+        }
+        .navigationTitle("交互设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 功能设置
+struct FunctionSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("功能") {
+                Toggle("繁体转简体", isOn: $settings.simplifiedChinese)
+                Toggle("阅读时常亮", isOn: $settings.keepScreenOn)
+                Stepper("自动阅读间隔：\(Int(settings.autoReadInterval)) 秒", value: $settings.autoReadInterval, in: 5...120, step: 5)
+                Picker("无操作自动熄屏", selection: $settings.autoScreenOffMinutes) {
+                    Text("关闭").tag(0.0)
+                    ForEach([1.0, 3.0, 5.0, 10.0, 15.0, 30.0], id: \.self) { m in
+                        Text("\(Int(m)) 分钟").tag(m)
+                    }
+                }
+            }
+        }
+        .navigationTitle("功能设置")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
