@@ -32,6 +32,10 @@ struct SettingsView: View {
                     }
                     NavigationLink("外观主题") { AppThemeSettingsView() }
                 }
+                Section("网络书库") {
+                    NavigationLink("WebDAV") { WebDAVHomeView() }
+                    NavigationLink("OPDS 书库") { OPDSHomeView() }
+                }
                 Section("TXT 工具") {
                     NavigationLink("TXT 编辑 / 合并 / 拆分") { TXToolsView() }
                 }
