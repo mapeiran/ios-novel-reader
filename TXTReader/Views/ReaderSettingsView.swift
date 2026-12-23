@@ -9,6 +9,14 @@ struct ReaderSettingsContent: View {
             Section("阅读主题") {
                 ThemePickerGrid(selection: $settings.themeKey)
                 NavigationLink("主题管理（导入 / 导出）") { ThemeManagerView() }
+                Toggle("深色模式自动切换夜间主题", isOn: $settings.autoNightTheme)
+                if settings.autoNightTheme {
+                    Picker("夜间主题", selection: $settings.nightThemeKey) {
+                        ForEach(ReaderThemeStore.shared.all) { theme in
+                            Text(theme.title).tag(theme.key)
+                        }
+                    }
+                }
             }
 
             Section("字体") {

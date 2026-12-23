@@ -43,6 +43,8 @@ final class ReaderSettings: ObservableObject {
     @Published var showScrollBar: Bool { didSet { defaults.set(showScrollBar, forKey: "reader.showScrollBar") } }
     @Published var tapZoneRatio: Double { didSet { defaults.set(tapZoneRatio, forKey: "reader.tapZoneRatio") } }
     @Published var showProfileTab: Bool { didSet { defaults.set(showProfileTab, forKey: "reader.showProfileTab") } }
+    @Published var autoNightTheme: Bool { didSet { defaults.set(autoNightTheme, forKey: "reader.autoNightTheme") } }
+    @Published var nightThemeKey: String { didSet { defaults.set(nightThemeKey, forKey: "reader.nightThemeKey") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -68,12 +70,14 @@ final class ReaderSettings: ObservableObject {
         showScrollBar = d.object(forKey: "reader.showScrollBar") != nil ? d.bool(forKey: "reader.showScrollBar") : true
         tapZoneRatio = d.object(forKey: "reader.tapZoneRatio") != nil ? d.double(forKey: "reader.tapZoneRatio") : 0.33
         showProfileTab = d.object(forKey: "reader.showProfileTab") != nil ? d.bool(forKey: "reader.showProfileTab") : true
+        autoNightTheme = d.bool(forKey: "reader.autoNightTheme")
+        nightThemeKey = d.string(forKey: "reader.nightThemeKey") ?? "night2"
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 
     var theme: ReaderTheme { ReaderThemeStore.shared.theme(for: themeKey) }
 
-    var typography: Typography {
+    func typography(for theme: ReaderTheme) -> Typography {
         Typography(fontName: fontName,
                    fontSize: fontSize,
                    lineSpacing: lineSpacing,
@@ -83,4 +87,6 @@ final class ReaderSettings: ObservableObject {
                    textColor: theme.textUIColor,
                    simplified: simplifiedChinese)
     }
+
+    var typography: Typography { typography(for: theme) }
 }

@@ -102,6 +102,17 @@ final class ReaderViewController: UIViewController {
         isDualPageActive ? .curl : settings.pageTurnStyle
     }
 
+    private var effectiveTheme: ReaderTheme {
+        if settings.autoNightTheme && traitCollection.userInterfaceStyle == .dark {
+            return ReaderThemeStore.shared.theme(for: settings.nightThemeKey)
+        }
+        return settings.theme
+    }
+
+    private var effectiveTypography: Typography {
+        settings.typography(for: effectiveTheme)
+    }
+
     private var rightReadRect: CGRect {
         readRect.offsetBy(dx: readRect.width + dualPageGap, dy: 0)
     }
@@ -133,6 +144,13 @@ final class ReaderViewController: UIViewController {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override var prefersStatusBarHidden: Bool { !settings.showStatusBar }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle, didSetup {
+            applySettings()
+        }
+    }
 
     // MARK: - 生命周期
 
@@ -175,6 +193,7 @@ final class ReaderViewController: UIViewController {
             didSetup = true
             readRect = rect
             viewModel.readRect = rect
+            viewModel.typography = effectiveTypography
             restoreProgress()
             rebuild()
         } else if rect != readRect {
@@ -254,7 +273,7 @@ final class ReaderViewController: UIViewController {
     }
 
     private func applyTheme() {
-        let theme = settings.theme
+        let theme = effectiveTheme
         let bg = theme.backgroundUIColor
         let fg = theme.textUIColor
         view.backgroundColor = bg
@@ -287,7 +306,7 @@ final class ReaderViewController: UIViewController {
     private func applySettings() {
         guard didSetup else { return }
         let anchor = anchorCharOffset()
-        viewModel.typography = settings.typography
+        viewModel.typography = effectiveTypography
         viewModel.invalidatePagination()
         readRect = currentReadRect()
         viewModel.readRect = readRect
@@ -411,7 +430,7 @@ final class ReaderViewController: UIViewController {
         pvc.dataSource = self
         pvc.delegate = self
         pvc.view.frame = pageContainer.bounds
-        pvc.view.backgroundColor = settings.theme.backgroundUIColor
+        pvc.view.backgroundColor = effectiveTheme.backgroundUIColor
         addChild(pvc)
         pageContainer.addSubview(pvc.view)
         pvc.didMove(toParent: self)
@@ -426,7 +445,7 @@ final class ReaderViewController: UIViewController {
         guard pages.indices.contains(page) else { return nil }
         return ReaderContentViewController(page: pages[page],
                                            readRect: readRect,
-                                           pageBackground: settings.theme.backgroundUIColor)
+                                           pageBackground: effectiveTheme.backgroundUIColor)
     }
 
     private func makePageController(chapter: Int, page: Int) -> UIViewController? {
@@ -444,7 +463,7 @@ final class ReaderViewController: UIViewController {
                                           rightPage: right,
                                           leftRect: readRect,
                                           rightRect: rightReadRect,
-                                          pageBackground: settings.theme.backgroundUIColor)
+                                          pageBackground: effectiveTheme.backgroundUIColor)
     }
 
     /// 单页步进 ±1；双页步进 ±2（自动对齐 spread 起始页）
@@ -484,7 +503,7 @@ final class ReaderViewController: UIViewController {
 
     private func setupPagedCustom() {
         let front = ReaderPageView(frame: readRect)
-        front.backgroundColor = settings.theme.backgroundUIColor
+        front.backgroundColor = effectiveTheme.backgroundUIColor
         let pages = viewModel.buildPages(forChapter: currentChapter)
         let index = min(currentPage, max(0, pages.count - 1))
         if pages.indices.contains(index) { front.content = pages[index].content }
@@ -525,7 +544,7 @@ final class ReaderViewController: UIViewController {
     private func animatedCoverTurn(forward: Bool) {
         guard let front = frontView, let pending = neighborPage(forward: forward) else { return }
         let incoming = ReaderPageView(frame: readRect)
-        incoming.backgroundColor = settings.theme.backgroundUIColor
+        incoming.backgroundColor = effectiveTheme.backgroundUIColor
         incoming.content = pending.content
         let width = view.bounds.width
         incoming.frame.origin.x = readRect.minX + (forward ? width : -width)
@@ -556,7 +575,7 @@ final class ReaderViewController: UIViewController {
                 let forward = settings.readingDirection == .rightToLeft ? translation.x > 0 : translation.x < 0
                 guard let pending = neighborPage(forward: forward) else { return }
                 let incoming = ReaderPageView(frame: readRect)
-                incoming.backgroundColor = settings.theme.backgroundUIColor
+                incoming.backgroundColor = effectiveTheme.backgroundUIColor
                 incoming.content = pending.content
                 incoming.frame.origin.x = readRect.minX + (forward ? width : -width)
                 pageContainer.addSubview(incoming)
@@ -602,7 +621,7 @@ final class ReaderViewController: UIViewController {
         scroll.showsVerticalScrollIndicator = settings.showScrollBar
         scroll.alwaysBounceVertical = true
         scroll.delegate = self
-        scroll.backgroundColor = settings.theme.backgroundUIColor
+        scroll.backgroundColor = effectiveTheme.backgroundUIColor
         pageContainer.addSubview(scroll)
         scrollView = scroll
 
@@ -622,7 +641,7 @@ final class ReaderViewController: UIViewController {
         for (i, page) in pages.enumerated() {
             let h = max(1, page.textHeight)
             let view = ReaderPageView(frame: CGRect(x: 0, y: y, width: readRect.width, height: h))
-            view.backgroundColor = settings.theme.backgroundUIColor
+            view.backgroundColor = effectiveTheme.backgroundUIColor
             view.content = page.content
             scroll.addSubview(view)
             scrollBlocks.append(ScrollBlock(chapter: index, page: i, top: y, height: h))
@@ -648,7 +667,7 @@ final class ReaderViewController: UIViewController {
         for (i, page) in pages.enumerated() {
             let h = max(1, page.textHeight)
             let view = ReaderPageView(frame: CGRect(x: 0, y: y, width: readRect.width, height: h))
-            view.backgroundColor = settings.theme.backgroundUIColor
+            view.backgroundColor = effectiveTheme.backgroundUIColor
             view.content = page.content
             scroll.addSubview(view)
             newBlocks.append(ScrollBlock(chapter: index, page: i, top: y, height: h))
