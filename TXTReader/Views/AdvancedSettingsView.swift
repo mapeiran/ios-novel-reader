@@ -16,7 +16,7 @@ struct AdvancedSettingsView: View {
             Section("阅读") {
                 NavigationLink { FunctionSettingsView() } label: { Label("功能设置", systemImage: "switch.2") }
                 NavigationLink { InterfaceSettingsView() } label: { Label("界面设置", systemImage: "rectangle.on.rectangle") }
-                NavigationLink { ReaderSettingsContent() } label: { Label("划线设置", systemImage: "pencil.tip") }
+                NavigationLink { HighlightSettingsView() } label: { Label("划线设置", systemImage: "pencil.tip") }
                 NavigationLink { LayoutSettingsView() } label: { Label("排版设置", systemImage: "text.alignleft") }
             }
             Section("交互") {
@@ -146,6 +146,28 @@ struct ImportSettingsView: View {
             }
         }
         .navigationTitle("导入设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 划线设置
+struct HighlightSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("划线") {
+                Toggle("显示划线", isOn: $settings.showHighlights)
+                Toggle("划线显示下划线", isOn: $settings.highlightUnderline)
+                Toggle("划线显示背景色", isOn: $settings.highlightBackground)
+            }
+            Section {
+                Text("长按正文选中句子后，可选 黄 / 绿 / 蓝 / 粉 四色划线，或写笔记。")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .navigationTitle("划线设置")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

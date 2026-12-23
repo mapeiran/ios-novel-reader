@@ -931,9 +931,9 @@ final class ReaderViewController: UIViewController {
         let chapter = viewModel.chapters[page.chapterIndex]
         let pageStart = chapter.start + page.range.location
         let pageEnd = pageStart + page.range.length
-        let applicable = highlightStore.highlights.filter {
+        let applicable = settings.showHighlights ? highlightStore.highlights.filter {
             $0.bookId == viewModel.book.id && $0.charOffset < pageEnd && $0.charOffset + $0.length > pageStart
-        }
+        } : []
         guard !applicable.isEmpty || !roles.isEmpty else { return page.content }
 
         let m = NSMutableAttributedString(attributedString: page.content)
@@ -943,9 +943,13 @@ final class ReaderViewController: UIViewController {
             guard localEnd > localStart else { continue }
             let range = NSRange(location: localStart, length: localEnd - localStart)
             let color = UIColor(hexString: h.colorHex) ?? .systemYellow
-            m.addAttribute(.backgroundColor, value: color.withAlphaComponent(0.35), range: range)
-            m.addAttribute(.underlineStyle, value: NSUnderlineStyle.thick.rawValue, range: range)
-            m.addAttribute(.underlineColor, value: color, range: range)
+            if settings.highlightBackground {
+                m.addAttribute(.backgroundColor, value: color.withAlphaComponent(0.35), range: range)
+            }
+            if settings.highlightUnderline {
+                m.addAttribute(.underlineStyle, value: NSUnderlineStyle.thick.rawValue, range: range)
+                m.addAttribute(.underlineColor, value: color, range: range)
+            }
         }
 
         if !roles.isEmpty {

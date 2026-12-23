@@ -81,6 +81,9 @@ final class ReaderSettings: ObservableObject {
     @Published var speechPlaybackMode: SpeechPlaybackMode { didSet { defaults.set(speechPlaybackMode.rawValue, forKey: "reader.speechPlaybackMode") } }
     @Published var labHapticFeedback: Bool { didSet { defaults.set(labHapticFeedback, forKey: "reader.labHapticFeedback") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
+    @Published var showHighlights: Bool { didSet { defaults.set(showHighlights, forKey: "reader.showHighlights") } }
+    @Published var highlightUnderline: Bool { didSet { defaults.set(highlightUnderline, forKey: "reader.highlightUnderline") } }
+    @Published var highlightBackground: Bool { didSet { defaults.set(highlightBackground, forKey: "reader.highlightBackground") } }
     @Published var importShowCategory: Bool { didSet { defaults.set(importShowCategory, forKey: "reader.importShowCategory") } }
     @Published var importOpenAfter: Bool { didSet { defaults.set(importOpenAfter, forKey: "reader.importOpenAfter") } }
     @Published var importNoDuplicate: Bool { didSet { defaults.set(importNoDuplicate, forKey: "reader.importNoDuplicate") } }
@@ -121,6 +124,9 @@ final class ReaderSettings: ObservableObject {
         speechPlaybackMode = SpeechPlaybackMode(rawValue: d.string(forKey: "reader.speechPlaybackMode") ?? "") ?? .sequential
         labHapticFeedback = d.bool(forKey: "reader.labHapticFeedback")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
+        showHighlights = d.object(forKey: "reader.showHighlights") != nil ? d.bool(forKey: "reader.showHighlights") : true
+        highlightUnderline = d.object(forKey: "reader.highlightUnderline") != nil ? d.bool(forKey: "reader.highlightUnderline") : true
+        highlightBackground = d.object(forKey: "reader.highlightBackground") != nil ? d.bool(forKey: "reader.highlightBackground") : true
         importShowCategory = d.bool(forKey: "reader.importShowCategory")
         importOpenAfter = d.bool(forKey: "reader.importOpenAfter")
         importNoDuplicate = d.bool(forKey: "reader.importNoDuplicate")
