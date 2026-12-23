@@ -47,6 +47,24 @@ final class ReaderThemeStore: ObservableObject {
         return added
     }
 
+    func upsert(_ theme: ReaderTheme) {
+        if let i = customThemes.firstIndex(where: { $0.key == theme.key }) {
+            customThemes[i] = theme
+        } else {
+            customThemes.append(theme)
+        }
+        save()
+    }
+
+    func duplicate(_ theme: ReaderTheme) -> ReaderTheme {
+        var t = theme
+        t.key = theme.key + "-copy-" + String(Int(Date().timeIntervalSince1970 * 1000))
+        t.title = theme.title + " 副本"
+        customThemes.append(t)
+        save()
+        return t
+    }
+
     func remove(_ theme: ReaderTheme) {
         customThemes.removeAll { $0.key == theme.key }
         save()

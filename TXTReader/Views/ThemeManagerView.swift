@@ -25,6 +25,11 @@ struct ThemeManagerView: View {
     @State private var message: String?
     @State private var shareCode = ""
     @State private var showShareView = false
+    @State private var showEditor = false
+    @State private var editingTheme: ReaderTheme?
+    @State private var showPasswordPrompt = false
+    @State private var pendingEncCode = ""
+    @State private var codePassword = ""
 
     var body: some View {
         List {
@@ -42,6 +47,7 @@ struct ThemeManagerView: View {
                 }
             }
             Section {
+                Button("新建自定义主题") { editingTheme = nil; showEditor = true }
                 Button("导入主题 JSON") { showImporter = true }
                 Button("导出当前主题") { exportCurrent() }
                 Button("生成当前主题分享码 / 二维码") { showShareView = true }
@@ -59,6 +65,7 @@ struct ThemeManagerView: View {
         .scrollContentBackground(.hidden)
         .background(palette.background.ignoresSafeArea())
         .sheet(isPresented: $showShareView) { ThemeShareView(theme: settings.theme) }
+        .sheet(isPresented: $showEditor) { ThemeEditorView(original: editingTheme).environmentObject(settings) }
         .navigationTitle("主题管理")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
@@ -66,6 +73,11 @@ struct ThemeManagerView: View {
         }
         .fileExporter(isPresented: $showExporter, document: exportDoc, contentType: .json,
                       defaultFilename: "reader-theme-\(settings.themeKey)") { _ in }
+        .alert("输入密码", isPresented: $showPasswordPrompt) {
+            SecureField("密码", text: $codePassword)
+            Button("解密") { decryptSharedCode() }
+            Button("取消", role: .cancel) {}
+        }
         .alert("提示", isPresented: Binding(get: { message != nil },
                                            set: { if !$0 { message = nil } })) {
             Button("好", role: .cancel) { message = nil }
@@ -91,12 +103,21 @@ struct ThemeManagerView: View {
         .swipeActions(edge: .trailing) {
             if deletable {
                 Button(role: .destructive) { store.remove(theme) } label: { Label("删除", systemImage: "trash") }
+                Button { editingTheme = theme; showEditor = true } label: { Label("编辑", systemImage: "pencil") }
             }
+            Button { _ = store.duplicate(theme) } label: { Label("复制", systemImage: "plus.square.on.square") }
         }
     }
 
     private func importShareCode() {
-        guard let list = ThemeShareCode.decode(shareCode),
+        let raw = shareCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.hasPrefix(ThemeShareCode.encPrefix) {
+            pendingEncCode = raw
+            codePassword = ""
+            showPasswordPrompt = true
+            return
+        }
+        guard let list = ThemeShareCode.decode(raw),
               let data = try? JSONEncoder().encode(list) else {
             message = "分享码无效"
             return
@@ -104,6 +125,21 @@ struct ThemeManagerView: View {
         do {
             let count = try store.importThemes(from: data)
             message = "已从分享码导入 \(count) 个主题"
+            shareCode = ""
+        } catch {
+            message = "导入失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func decryptSharedCode() {
+        guard let list = ThemeShareCode.decodeEncrypted(pendingEncCode, password: codePassword),
+              let data = try? JSONEncoder().encode(list) else {
+            message = "密码错误或分享码无效"
+            return
+        }
+        do {
+            let count = try store.importThemes(from: data)
+            message = "已从加密分享码导入 \(count) 个主题"
             shareCode = ""
         } catch {
             message = "导入失败：\(error.localizedDescription)"
