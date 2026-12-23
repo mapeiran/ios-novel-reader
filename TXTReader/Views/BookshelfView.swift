@@ -73,7 +73,7 @@ struct BookshelfView: View {
                     }
                 }
             }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.plainText, .text, .epub], allowsMultipleSelection: true) { result in
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.plainText, .text, .epub, .html], allowsMultipleSelection: true) { result in
                 handleImport(result)
             }
             .overlay {

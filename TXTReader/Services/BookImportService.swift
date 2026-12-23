@@ -57,11 +57,31 @@ final class BookImportService {
 
 
     func importFile(from url: URL) async throws -> (Book, [Chapter]) {
-        if url.pathExtension.lowercased() == "epub" {
-            return try await importEPUB(from: url)
-        }
+        let ext = url.pathExtension.lowercased()
+        if ext == "epub" { return try await importEPUB(from: url) }
+        if ["html", "htm", "xhtml"].contains(ext) { return try await importHTML(from: url) }
         return try await importTXT(from: url)
     }
+    func importHTML(from url: URL) async throws -> (Book, [Chapter]) {
+        let storage = self.storage
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.importHTMLSync(from: url, storage: storage)
+        }.value
+    }
+
+    static func importHTMLSync(from url: URL, storage: Storage) throws -> (Book, [Chapter]) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+
+        let data = try Data(contentsOf: url)
+        guard let html = EpubParser.decodeHTML(data) else { throw ImportError.decodeFailed }
+        let text = EpubParser.htmlToText(html)
+        guard !text.isEmpty else { throw ImportError.empty }
+
+        let title = url.deletingPathExtension().lastPathComponent
+        return try importText(text, title: title, storage: storage)
+    }
+
 
     func importEPUB(from url: URL) async throws -> (Book, [Chapter]) {
         let storage = self.storage
