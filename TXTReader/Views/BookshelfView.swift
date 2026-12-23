@@ -20,12 +20,17 @@ struct BookshelfView: View {
     @State private var importing = false
     @State private var message: String?
     @State private var gridLayout = true
+    @State private var detailBook: Book?
+    @State private var tagFilter: String?
 
     private var displayedBooks: [Book] {
         var list = library.books
         let kw = searchText.trimmingCharacters(in: .whitespaces)
         if !kw.isEmpty {
             list = list.filter { $0.title.localizedCaseInsensitiveContains(kw) || ($0.author ?? "").localizedCaseInsensitiveContains(kw) }
+        }
+        if let tag = tagFilter, !tag.isEmpty {
+            list = list.filter { $0.tags.contains(tag) }
         }
         switch sort {
         case .added: list.sort { $0.addedAt > $1.addedAt }
@@ -38,13 +43,16 @@ struct BookshelfView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if library.books.isEmpty {
-                    emptyState
-                } else if gridLayout {
-                    grid
-                } else {
-                    list
+            VStack(spacing: 0) {
+                if !library.allTags.isEmpty { tagChips }
+                Group {
+                    if library.books.isEmpty {
+                        emptyState
+                    } else if gridLayout {
+                        grid
+                    } else {
+                        list
+                    }
                 }
             }
             .navigationTitle("书架")
@@ -79,7 +87,42 @@ struct BookshelfView: View {
                     .environmentObject(library)
                     .environmentObject(settings)
             }
+            .sheet(item: $detailBook) { book in
+                BookDetailView(book: book) { read in
+                    detailBook = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { readingBook = read }
+                }
+                .environmentObject(library)
+            }
         }
+    }
+
+    private var tagChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip("全部", selected: tagFilter == nil) { tagFilter = nil }
+                ForEach(library.allTags, id: \.self) { tag in
+                    chip(tag, selected: tagFilter == tag) {
+                        tagFilter = (tagFilter == tag) ? nil : tag
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func chip(_ text: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(text)
+                .font(.caption)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(selected ? Color.accentColor.opacity(0.18) : Color(.secondarySystemBackground),
+                            in: Capsule())
+                .foregroundColor(selected ? .accentColor : .primary)
+        }
+        .buttonStyle(.plain)
     }
 
     private var grid: some View {
@@ -130,6 +173,7 @@ struct BookshelfView: View {
     @ViewBuilder
     private func contextMenu(_ book: Book) -> some View {
         Button { readingBook = book } label: { Label("阅读", systemImage: "book") }
+        Button { detailBook = book } label: { Label("详情", systemImage: "info.circle") }
         Button { library.toggleFavorite(book) } label: {
             Label(book.isFavorite ? "取消收藏" : "收藏", systemImage: book.isFavorite ? "star.slash" : "star")
         }

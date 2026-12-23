@@ -1,0 +1,112 @@
+import SwiftUI
+
+/// 书籍详情：作者编辑、阅读状态、标签、文件信息
+struct BookDetailView: View {
+    @EnvironmentObject var library: LibraryStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var book: Book
+    @State private var newTag = ""
+    let onRead: (Book) -> Void
+
+    init(book: Book, onRead: @escaping (Book) -> Void = { _ in }) {
+        _book = State(initialValue: book)
+        self.onRead = onRead
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack(alignment: .top, spacing: 16) {
+                        BookCoverView(book: book, width: 80, height: 106)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(book.title).font(.headline)
+                            TextField("作者", text: Binding(
+                                get: { book.author ?? "" },
+                                set: { book.author = $0.isEmpty ? nil : $0; library.update(book) }))
+                                .textFieldStyle(.roundedBorder)
+                            Text("\(Int(book.progress * 100))% · \(book.chapterCount) 章")
+                                .font(.caption).foregroundColor(.secondary)
+                        }
+                    }
+                }
+
+                Section("阅读状态") {
+                    Picker("状态", selection: Binding(
+                        get: { book.status },
+                        set: { book.status = $0; library.update(book) })) {
+                        ForEach(ReadingStatus.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                Section("标签") {
+                    if book.tags.isEmpty {
+                        Text("暂无标签").foregroundColor(.secondary)
+                    }
+                    ForEach(book.tags, id: \.self) { tag in
+                        HStack {
+                            Text(tag)
+                            Spacer()
+                            Button(role: .destructive) { removeTag(tag) } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                        }
+                    }
+                    HStack {
+                        TextField("新标签", text: $newTag)
+                        Button("添加") { addTag() }
+                            .disabled(newTag.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+
+                Section("文件信息") {
+                    row("字数", "\(book.totalChars) 字")
+                    row("文件大小", byteText(book.fileSize))
+                    row("编码", book.encoding)
+                    row("添加时间", dateText(book.addedAt))
+                    if let last = book.lastReadAt { row("最近阅读", dateText(last)) }
+                }
+
+                Section {
+                    Button("继续阅读") { onRead(book) }
+                    Button("删除本书", role: .destructive) { library.delete(book); dismiss() }
+                }
+            }
+            .navigationTitle("书籍详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+            }
+        }
+    }
+
+    private func row(_ k: String, _ v: String) -> some View {
+        HStack { Text(k); Spacer(); Text(v).foregroundColor(.secondary) }
+    }
+
+    private func addTag() {
+        let t = newTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !book.tags.contains(t) else { return }
+        book.tags.append(t)
+        library.update(book)
+        newTag = ""
+    }
+
+    private func removeTag(_ tag: String) {
+        book.tags.removeAll { $0 == tag }
+        library.update(book)
+    }
+
+    private func byteText(_ size: Int64) -> String {
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        return f.string(fromByteCount: size)
+    }
+
+    private func dateText(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.string(from: date)
+    }
+}
