@@ -30,6 +30,7 @@ struct SettingsView: View {
                     NavigationLink("阅读设置") {
                         ReaderSettingsContent().navigationTitle("阅读设置")
                     }
+                    NavigationLink("外观主题") { AppThemeSettingsView() }
                 }
                 Section("备份与恢复") {
                     Button("导出备份") { exportBackup() }

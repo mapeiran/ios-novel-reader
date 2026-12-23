@@ -2,6 +2,8 @@ import SwiftUI
 
 struct RootView: View {
     @State private var tab = 0
+    @ObservedObject private var appTheme = AppThemeStore.shared
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         TabView(selection: $tab) {
@@ -15,5 +17,6 @@ struct RootView: View {
                 .tabItem { Label("设置", systemImage: "gearshape.fill") }
                 .tag(2)
         }
+        .tint(appTheme.theme.color("brand", dark: colorScheme == .dark))
     }
 }
