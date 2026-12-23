@@ -36,6 +36,18 @@ struct ReadingoShellView: View {
         }
         .background(palette.background.ignoresSafeArea())
         .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
+        .onAppear {
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count {
+                switch a[i + 1] {
+                case "shelf", "书架": tab = .shelf
+                case "library", "书库": tab = .library
+                case "stats", "统计": tab = .stats
+                case "me", "我的": tab = .me
+                default: break
+                }
+            }
+        }
     }
 
     private var topBar: some View {
@@ -136,7 +148,7 @@ struct LibraryHubView: View {
                     NavigationLink { CategoryManagementView() } label: { hubRowCount("分类", "folder", categoryStore.categories.count) }
                     NavigationLink { TagListView() } label: { hubRowCount("标签", "tag", library.allTags.count) }
                     NavigationLink { AuthorListView() } label: { hubRowCount("作者", "person", authorCount) }
-                    NavigationLink { FontSettingsView() } label: { hubRow("字体", "textformat") }
+                    NavigationLink { FontSettingsView() } label: { hubRow("字体", "a.square.fill") }
                     NavigationLink { ThemeManagerView() } label: { hubRow("阅读主题", "paintbrush") }
                 }
                 Section("工具") {
@@ -152,12 +164,16 @@ struct LibraryHubView: View {
     }
 
     private func hubRow(_ title: String, _ icon: String) -> some View {
-        Label(title, systemImage: icon).foregroundColor(palette.textPrimary)
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundColor(palette.brand).frame(width: 24)
+            Text(title).foregroundColor(palette.textPrimary)
+        }
     }
 
     private func hubRowCount(_ title: String, _ icon: String, _ count: Int) -> some View {
-        HStack {
-            Label(title, systemImage: icon).foregroundColor(palette.textPrimary)
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundColor(palette.brand).frame(width: 24)
+            Text(title).foregroundColor(palette.textPrimary)
             Spacer()
             Text("\(count)").foregroundColor(palette.textTertiary)
         }

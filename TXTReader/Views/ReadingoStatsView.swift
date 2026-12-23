@@ -80,14 +80,20 @@ struct ReadingoStatsView: View {
             statCard("总阅读时长", t.0, t.1, "clock.fill", .orange)
             statCard("阅读文档数", "\(docs)", "文件", "doc.text.fill", .green)
             statCard("翻页次数", "\(pages)", "页", "book.pages.fill", .purple)
-            statCard("阅读字数", "\(words)", "字", "textformat", .blue)
+            statCard("阅读字数", "\(words)", "字", "a.square.fill", .blue)
         }
     }
 
     private func statCard(_ title: String, _ value: String, _ unit: String, _ icon: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundColor(color)
+                if icon == "a.square.fill" {
+                    Text("A").font(.system(size: 12, weight: .heavy)).foregroundColor(.white)
+                        .frame(width: 20, height: 20)
+                        .background(color, in: RoundedRectangle(cornerRadius: 4))
+                } else {
+                    Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundColor(color)
+                }
                 Text(title).font(.system(size: 15, weight: .semibold)).foregroundColor(color)
             }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
