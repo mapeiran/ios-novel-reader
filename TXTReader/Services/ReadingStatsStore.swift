@@ -1,20 +1,38 @@
 import Foundation
 import Combine
 
+/// 一次阅读会话（用于阅读轨迹）
+struct ReadingSession: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var bookId: UUID
+    var startedAt: Date
+    var seconds: Double
+    var pages: Int
+}
+
 /// 阅读统计（阅读时长 / 天数 / 翻页数）
 final class ReadingStatsStore: ObservableObject {
     static let shared = ReadingStatsStore()
 
     @Published private(set) var stats: ReadingStats
+    @Published private(set) var sessions: [ReadingSession] = []
     private let storage = Storage()
     private var sessionStart: Date?
+    private var sessionBookId: UUID?
+    private var sessionPages = 0
+    private var sessionsFile: URL { storage.root.appendingPathComponent("sessions.json") }
 
     init() {
         stats = storage.read(ReadingStats.self, from: storage.statsFile) ?? ReadingStats()
+        sessions = storage.read([ReadingSession].self, from: sessionsFile) ?? []
     }
 
-    func beginSession() {
-        if sessionStart == nil { sessionStart = Date() }
+    func beginSession(bookId: UUID) {
+        if sessionStart == nil {
+            sessionStart = Date()
+            sessionBookId = bookId
+            sessionPages = 0
+        }
     }
 
     func endSession() {
@@ -22,12 +40,20 @@ final class ReadingStatsStore: ObservableObject {
         sessionStart = nil
         let seconds = Date().timeIntervalSince(start)
         guard seconds > 1 else { return }
+
         let key = Self.dayKey()
         var d = stats.daily[key] ?? DailyReadingStat()
         d.seconds += seconds
         stats.daily[key] = d
         stats.totalSeconds += seconds
         save()
+
+        let session = ReadingSession(bookId: sessionBookId ?? UUID(), startedAt: start,
+                                     seconds: seconds, pages: sessionPages)
+        sessions.append(session)
+        if sessions.count > 1000 { sessions.removeFirst(sessions.count - 1000) }
+        sessionPages = 0
+        storage.write(sessions, to: sessionsFile)
     }
 
     func addPageTurn() {
@@ -36,6 +62,7 @@ final class ReadingStatsStore: ObservableObject {
         d.pages += 1
         stats.daily[key] = d
         stats.totalPages += 1
+        sessionPages += 1
         save()
     }
 
@@ -53,6 +80,11 @@ final class ReadingStatsStore: ObservableObject {
     func replace(with newStats: ReadingStats) {
         stats = newStats
         save()
+    }
+
+    func replaceSessions(_ list: [ReadingSession]) {
+        sessions = list
+        storage.write(sessions, to: sessionsFile)
     }
 
     private func save() { storage.write(stats, to: storage.statsFile) }

@@ -24,6 +24,11 @@ struct ProfileView: View {
                     }
                 }
 
+                Section {
+                    NavigationLink("阅读统计详情") { ReadingStatsDetailView() }
+                    NavigationLink("年度阅读报告") { ReadingReportView() }
+                }
+
                 Section("最近阅读") {
                     let recent = library.books.sorted { ($0.lastReadAt ?? .distantPast) > ($1.lastReadAt ?? .distantPast) }.prefix(5)
                     if recent.isEmpty {

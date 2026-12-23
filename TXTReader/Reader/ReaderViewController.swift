@@ -163,7 +163,7 @@ final class ReaderViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        stats.beginSession()
+        stats.beginSession(bookId: viewModel.book.id)
         stats.noteOpened(viewModel.book.id)
         UIApplication.shared.isIdleTimerDisabled = settings.keepScreenOn
         refreshVolumeObserver()

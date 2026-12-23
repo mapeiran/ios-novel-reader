@@ -14,6 +14,7 @@ struct BackupPayload: Codable {
     var records: [ReadingRecord]
     var stats: ReadingStats
     var notes: [Note]?
+    var sessions: [ReadingSession]?
 }
 
 /// 备份 / 恢复：包含正文、章节、书签、进度、统计
@@ -27,7 +28,8 @@ enum BackupService {
                                     bookmarks: BookmarkStore.shared.bookmarks,
                                     records: library.allRecords,
                                     stats: ReadingStatsStore.shared.stats,
-                                    notes: NoteStore.shared.notes)
+                                    notes: NoteStore.shared.notes,
+                                    sessions: ReadingStatsStore.shared.sessions)
         return try JSONEncoder().encode(payload)
     }
 
@@ -52,5 +54,6 @@ enum BackupService {
         BookmarkStore.shared.replaceAll(payload.bookmarks)
         NoteStore.shared.replaceAll(payload.notes ?? [])
         ReadingStatsStore.shared.replace(with: payload.stats)
+        if let sessions = payload.sessions { ReadingStatsStore.shared.replaceSessions(sessions) }
     }
 }
