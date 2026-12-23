@@ -58,6 +58,7 @@ final class ReaderViewController: UIViewController {
     private let speakButton = UIButton(type: .system)
     private let settingsButton = UIButton(type: .system)
     private let autoButton = UIButton(type: .system)
+    private let searchButton = UIButton(type: .system)
 
     private var autoReadTimer: Timer?
     private var isAutoReading = false
@@ -214,6 +215,7 @@ final class ReaderViewController: UIViewController {
             (bookmarkButton, "书签", #selector(toggleBookmark)),
             (speakButton, "朗读", #selector(toggleSpeech)),
             (autoButton, "自动", #selector(toggleAutoRead)),
+            (searchButton, "搜索", #selector(showSearch)),
             (settingsButton, "设置", #selector(showSettings))
         ] {
             button.setTitle(title, for: .normal)
@@ -240,14 +242,15 @@ final class ReaderViewController: UIViewController {
         backButton.frame = CGRect(x: 4, y: top, width: 70, height: h)
         titleLabel.frame = CGRect(x: 78, y: top, width: max(0, view.bounds.width - 88), height: h)
 
-        let bw: CGFloat = 40
+        let bw: CGFloat = 36
         let by = view.bounds.height - bottom - h
         settingsButton.frame = CGRect(x: view.bounds.width - bw, y: by, width: bw, height: h)
-        autoButton.frame = CGRect(x: view.bounds.width - bw * 2, y: by, width: bw, height: h)
-        speakButton.frame = CGRect(x: view.bounds.width - bw * 3, y: by, width: bw, height: h)
-        bookmarkButton.frame = CGRect(x: view.bounds.width - bw * 4, y: by, width: bw, height: h)
-        chapterButton.frame = CGRect(x: view.bounds.width - bw * 5, y: by, width: bw, height: h)
-        pageLabel.frame = CGRect(x: 16, y: by, width: max(0, view.bounds.width - bw * 5 - 24), height: h)
+        searchButton.frame = CGRect(x: view.bounds.width - bw * 2, y: by, width: bw, height: h)
+        autoButton.frame = CGRect(x: view.bounds.width - bw * 3, y: by, width: bw, height: h)
+        speakButton.frame = CGRect(x: view.bounds.width - bw * 4, y: by, width: bw, height: h)
+        bookmarkButton.frame = CGRect(x: view.bounds.width - bw * 5, y: by, width: bw, height: h)
+        chapterButton.frame = CGRect(x: view.bounds.width - bw * 6, y: by, width: bw, height: h)
+        pageLabel.frame = CGRect(x: 16, y: by, width: max(0, view.bounds.width - bw * 6 - 24), height: h)
     }
 
     private func applyTheme() {
@@ -259,7 +262,7 @@ final class ReaderViewController: UIViewController {
         pageContainer.backgroundColor = .clear
         titleLabel.textColor = fg.withAlphaComponent(0.7)
         pageLabel.textColor = fg.withAlphaComponent(0.7)
-        for b in [backButton, chapterButton, bookmarkButton, speakButton, autoButton, settingsButton] {
+        for b in [backButton, chapterButton, bookmarkButton, speakButton, autoButton, searchButton, settingsButton] {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
@@ -805,6 +808,23 @@ final class ReaderViewController: UIViewController {
         guard viewModel.chapters.indices.contains(chapter) else { return }
         currentChapter = chapter
         currentPage = 0
+        rebuild()
+    }
+
+    @objc private func showSearch() {
+        let root = ReaderSearchView(text: viewModel.fullText(), chapters: viewModel.chapters) { [weak self] offset in
+            self?.jumpTo(offset: offset)
+        }
+        let host = UIHostingController(rootView: root)
+        present(host, animated: true)
+    }
+
+    private func jumpTo(offset: Int) {
+        guard !viewModel.chapters.isEmpty else { return }
+        let c = viewModel.chapterIndex(forCharOffset: offset)
+        currentChapter = min(max(0, c), viewModel.chapters.count - 1)
+        currentPage = viewModel.pageIndex(forCharOffset: offset, chapterIndex: currentChapter)
+        alignDualPage()
         rebuild()
     }
 
