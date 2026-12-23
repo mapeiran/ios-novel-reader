@@ -154,9 +154,13 @@ struct BookshelfView: View {
                 Button("好", role: .cancel) { message = nil }
             } message: { Text(message ?? "") }
             .fullScreenCover(item: $readingBook) { book in
-                ReaderContainerView(book: book)
-                    .environmentObject(library)
-                    .environmentObject(settings)
+                if book.isComic == true {
+                    ComicReaderView(book: book)
+                } else {
+                    ReaderContainerView(book: book)
+                        .environmentObject(library)
+                        .environmentObject(settings)
+                }
             }
             .sheet(item: $detailBook) { book in
                 BookDetailView(book: book) { read in

@@ -36,4 +36,6 @@ struct Book: Codable, Identifiable, Hashable {
     var folder: String?
     /// 书架置顶（可选，nil = false）
     var pinned: Bool?
+    /// 漫画书（zip 图片）
+    var isComic: Bool?
 }

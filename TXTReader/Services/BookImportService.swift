@@ -190,6 +190,27 @@ final class BookImportService {
                 results.append(pair)
             }
         }
+        if results.isEmpty {
+            // 只有图片 → 漫画书
+            let imageNames = zip.names.filter { name in
+                let ext = (name as NSString).pathExtension.lowercased()
+                return ["jpg", "jpeg", "png", "webp", "gif"].contains(ext)
+                    && !name.hasPrefix("__MACOSX") && !name.contains("/.")
+            }.sorted()
+            if !imageNames.isEmpty {
+                if let firstData = zip.data(for: imageNames[0]) {
+                    let id = UUID()
+                    let dest = storage.bookFileURL(for: id)
+                    try? data.write(to: dest, options: .atomic)
+                    var book = Book(title: url.deletingPathExtension().lastPathComponent, filePath: dest.path)
+                    book.chapterCount = imageNames.count
+                    book.totalChars = 0
+                    book.isComic = true
+                    book.coverData = firstData
+                    results.append((book, []))
+                }
+            }
+        }
         return results
     }
 
