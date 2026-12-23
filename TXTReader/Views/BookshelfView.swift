@@ -17,6 +17,12 @@ enum ShelfLayoutMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum ShelfCategoryFilter: Hashable {
+    case all
+    case uncategorized
+    case category(UUID)
+}
+
 struct BookshelfView: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var settings: ReaderSettings
@@ -31,7 +37,8 @@ struct BookshelfView: View {
     @AppStorage("shelfLayout") private var layout: ShelfLayoutMode = .grid
     @State private var detailBook: Book?
     @State private var tagFilter: String?
-    @State private var folderFilter: String?
+    @State private var categoryFilter: ShelfCategoryFilter = .all
+    @State private var showCategoryManager = false
     @State private var selectionMode = false
     @State private var selectedIDs: Set<UUID> = []
     @State private var showBatchDeleteConfirm = false
@@ -47,6 +54,7 @@ struct BookshelfView: View {
     @State private var pendingZipURL: URL?
     @ObservedObject private var header = ShelfHeaderStore.shared
     @ObservedObject private var statsStore = ReadingStatsStore.shared
+    @ObservedObject private var categoryStore = CategoryStore.shared
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.plainText, .text, .epub, .html, .zip]
@@ -63,9 +71,18 @@ struct BookshelfView: View {
         if let tag = tagFilter, !tag.isEmpty {
             list = list.filter { $0.tags.contains(tag) }
         }
-        if let ff = folderFilter {
-            if ff.isEmpty { list = list.filter { ($0.folder ?? "").isEmpty } }
-            else { list = list.filter { $0.folder == ff } }
+        switch categoryFilter {
+        case .all:
+            break
+        case .uncategorized:
+            list = list.filter { $0.categoryID == nil }
+        case .category(let id):
+            var ids = Set(categoryStore.descendants(of: id))
+            ids.insert(id)
+            list = list.filter { b in
+                if let cid = b.categoryID { return ids.contains(cid) }
+                return false
+            }
         }
         switch sort {
         case .added: list.sort { $0.addedAt > $1.addedAt }
@@ -78,26 +95,31 @@ struct BookshelfView: View {
         return pinned + rest
     }
 
-    private var folders: [String] {
-        Array(Set(library.books.compactMap { $0.folder }
-            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty })).sorted()
-    }
-
-    private var folderChips: some View {
+    private var categoryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip("全部分类", selected: folderFilter == nil) { folderFilter = nil }
-                ForEach(folders, id: \.self) { f in
-                    chip(f, selected: folderFilter == f) {
-                        folderFilter = (folderFilter == f) ? nil : f
+                chip("全部分类", selected: categoryFilter == .all) { categoryFilter = .all }
+                ForEach(categoryStore.categories) { c in
+                    chip(categoryStore.path(of: c), selected: categoryFilter == .category(c.id)) {
+                        categoryFilter = (categoryFilter == .category(c.id)) ? .all : .category(c.id)
                     }
                 }
-                chip("未分类", selected: folderFilter == "") {
-                    folderFilter = (folderFilter == "") ? nil : ""
+                chip("未分类", selected: categoryFilter == .uncategorized) {
+                    categoryFilter = (categoryFilter == .uncategorized) ? .all : .uncategorized
                 }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
+        }
+    }
+
+    private func migrateLegacyFolders() {
+        for b in library.books where b.categoryID == nil {
+            guard let f = b.folder?.trimmingCharacters(in: .whitespacesAndNewlines), !f.isEmpty else { continue }
+            let c = CategoryStore.shared.ensureTop(name: f)
+            var nb = b
+            nb.categoryID = c.id
+            library.update(nb)
         }
     }
 
@@ -120,7 +142,7 @@ struct BookshelfView: View {
                         .clipped()
                 }
                 if !library.books.isEmpty { todayCard }
-                if !folders.isEmpty { folderChips }
+                if !categoryStore.categories.isEmpty { categoryChips }
                 if !library.allTags.isEmpty { tagChips }
                 Group {
                     if library.books.isEmpty {
@@ -157,6 +179,7 @@ struct BookshelfView: View {
                         }
                         Divider()
                         Button { showImporter = true } label: { Label("导入图书", systemImage: "plus") }
+                        Button { showCategoryManager = true } label: { Label("分类管理", systemImage: "folder") }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
@@ -187,7 +210,8 @@ struct BookshelfView: View {
                 }
                 .environmentObject(library)
             }
-            .onAppear { autoOpenLastReadIfNeeded() }
+            .onAppear { migrateLegacyFolders(); autoOpenLastReadIfNeeded() }
+            .sheet(isPresented: $showCategoryManager) { CategoryManagementView().environmentObject(library) }
             .safeAreaInset(edge: .bottom) {
                 if selectionMode { selectionBar }
             }
@@ -277,6 +301,13 @@ struct BookshelfView: View {
             }
             Button("收藏") { batchFavorite() }
             Button("标签") { showBatchTagAlert = true }
+            Menu("分类") {
+                ForEach(categoryStore.categories) { c in
+                    Button(categoryStore.path(of: c)) { batchSetCategory(c.id) }
+                }
+                Divider()
+                Button("移除分类") { batchSetCategory(nil) }
+            }
             Menu("更多") {
                 Button("批量重命名…") { showBatchRename = true }
                 Button("繁简互换…") { showScriptDialog = true }
@@ -327,6 +358,14 @@ struct BookshelfView: View {
 
     private func batchDelete() {
         for b in selectedBooks { library.delete(b) }
+        finishBatch()
+    }
+
+    private func batchSetCategory(_ id: UUID?) {
+        for var b in selectedBooks {
+            b.categoryID = id
+            library.update(b)
+        }
         finishBatch()
     }
 

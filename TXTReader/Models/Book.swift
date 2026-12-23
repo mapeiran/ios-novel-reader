@@ -40,4 +40,6 @@ struct Book: Codable, Identifiable, Hashable {
     var isComic: Bool?
     /// 角色高亮配置（可选）
     var roles: [BookRole]?
+    /// 书架分类 id（可选）
+    var categoryID: UUID?
 }

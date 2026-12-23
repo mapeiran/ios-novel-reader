@@ -12,6 +12,7 @@ struct BookDetailView: View {
     @State private var conversionMessage: String?
     @State private var showClearConfirm = false
     @ObservedObject private var statsStore = ReadingStatsStore.shared
+    @ObservedObject private var categoryStore = CategoryStore.shared
     @State private var coverCandidates: [CoverCandidate] = []
     @State private var showCoverMatch = false
     @State private var newRoleName = ""
@@ -51,9 +52,14 @@ struct BookDetailView: View {
                 }
 
                 Section("分类") {
-                    TextField("分类文件夹（可空）", text: Binding(
-                        get: { book.folder ?? "" },
-                        set: { book.folder = $0.isEmpty ? nil : $0; library.update(book) }))
+                    Picker("书架分类", selection: Binding(
+                        get: { book.categoryID?.uuidString ?? "" },
+                        set: { v in book.categoryID = UUID(uuidString: v); library.update(book) })) {
+                        Text("未分类").tag("")
+                        ForEach(categoryStore.categories) { c in
+                            Text(categoryStore.path(of: c)).tag(c.id.uuidString)
+                        }
+                    }
                     Toggle("书架置顶", isOn: Binding(
                         get: { book.pinned == true },
                         set: { book.pinned = $0 ? true : nil; library.update(book) }))
