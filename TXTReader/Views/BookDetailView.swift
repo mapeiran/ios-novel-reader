@@ -4,6 +4,7 @@ import SwiftUI
 struct BookDetailView: View {
     @EnvironmentObject var library: LibraryStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appPalette) private var palette
     @State private var book: Book
     @State private var newTag = ""
     let onRead: (Book) -> Void
@@ -80,6 +81,8 @@ struct BookDetailView: View {
                     Button("删除本书", role: .destructive) { library.delete(book); dismiss() }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(palette.background.ignoresSafeArea())
             .navigationTitle("书籍详情")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

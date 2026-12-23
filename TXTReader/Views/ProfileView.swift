@@ -3,6 +3,7 @@ import SwiftUI
 /// 「我的」：阅读统计 + 最近阅读
 struct ProfileView: View {
     @EnvironmentObject var library: LibraryStore
+    @Environment(\.appPalette) private var palette
     @StateObject private var stats = ReadingStatsStore.shared
 
     var body: some View {
@@ -46,6 +47,8 @@ struct ProfileView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(palette.background.ignoresSafeArea())
             .navigationTitle("我的")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -57,12 +60,13 @@ struct ProfileView: View {
 
     private func statCard(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.caption).foregroundColor(.secondary)
-            Text(value).font(.title3).fontWeight(.semibold)
+            Text(title).font(.caption).foregroundColor(palette.textSecondary)
+            Text(value).font(.title3).fontWeight(.semibold).foregroundColor(palette.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.divider.opacity(0.7), lineWidth: 0.5))
     }
 
     private func formatDuration(_ seconds: Double) -> String {

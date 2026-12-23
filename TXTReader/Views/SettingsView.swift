@@ -17,6 +17,7 @@ struct BackupDocument: FileDocument {
 struct SettingsView: View {
     @EnvironmentObject var settings: ReaderSettings
     @EnvironmentObject var library: LibraryStore
+    @Environment(\.appPalette) private var palette
 
     @State private var backupDocument: BackupDocument?
     @State private var showExporter = false
@@ -62,6 +63,8 @@ struct SettingsView: View {
                         .foregroundColor(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(palette.background.ignoresSafeArea())
             .navigationTitle("设置")
             .fileExporter(isPresented: $showExporter, document: backupDocument,
                           contentType: .json, defaultFilename: backupFilename) { result in

@@ -3,6 +3,7 @@ import SwiftUI
 /// 阅读设置 Form 内容（Settings tab 与阅读器内 sheet 共用）
 struct ReaderSettingsContent: View {
     @EnvironmentObject var settings: ReaderSettings
+    @Environment(\.appPalette) private var palette
 
     var body: some View {
         Form {
@@ -77,6 +78,8 @@ struct ReaderSettingsContent: View {
                 Stepper("自动阅读间隔：\(Int(settings.autoReadInterval)) 秒", value: $settings.autoReadInterval, in: 5...120, step: 5)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
     }
 }
 

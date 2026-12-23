@@ -12,6 +12,7 @@ enum ShelfSort: String, CaseIterable, Identifiable {
 struct BookshelfView: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var settings: ReaderSettings
+    @Environment(\.appPalette) private var palette
 
     @State private var searchText = ""
     @State private var sort: ShelfSort = .added
@@ -28,6 +29,7 @@ struct BookshelfView: View {
     @State private var showBatchTagAlert = false
     @State private var batchTag = ""
     @ObservedObject private var header = ShelfHeaderStore.shared
+    @ObservedObject private var statsStore = ReadingStatsStore.shared
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.plainText, .text, .epub, .html]
@@ -65,6 +67,7 @@ struct BookshelfView: View {
                         .frame(maxWidth: .infinity)
                         .clipped()
                 }
+                if !library.books.isEmpty { todayCard }
                 if !library.allTags.isEmpty { tagChips }
                 Group {
                     if library.books.isEmpty {
@@ -76,6 +79,7 @@ struct BookshelfView: View {
                     }
                 }
             }
+            .background(palette.background.ignoresSafeArea())
             .navigationTitle("书架")
             .searchable(text: $searchText, prompt: "搜索书名 / 作者")
             .toolbar {
@@ -228,16 +232,48 @@ struct BookshelfView: View {
                 .font(.caption)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(selected ? Color.accentColor.opacity(0.18) : Color(.secondarySystemBackground),
+                .background(selected ? palette.brand.opacity(0.18) : palette.backgroundSecondary,
                             in: Capsule())
-                .foregroundColor(selected ? .accentColor : .primary)
+                .foregroundColor(selected ? palette.brand : palette.textPrimary)
         }
         .buttonStyle(.plain)
     }
 
+    private var todayCard: some View {
+        let today = statsStore.stats.daily[ReadingStatsStore.dayKey()] ?? DailyReadingStat()
+        let reading = library.books.filter { $0.status == .reading }.count
+        return HStack(spacing: 0) {
+            todayItem("今日阅读", durationText(today.seconds))
+            Divider().frame(height: 30)
+            todayItem("翻页", "\(today.pages) 次")
+            Divider().frame(height: 30)
+            todayItem("在读", "\(reading) 本")
+        }
+        .padding(.vertical, 12)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.divider.opacity(0.7), lineWidth: 0.5))
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+    }
+
+    private func todayItem(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 3) {
+            Text(value).font(.headline).foregroundColor(palette.textPrimary)
+            Text(title).font(.caption2).foregroundColor(palette.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func durationText(_ seconds: Double) -> String {
+        let mins = Int(seconds) / 60
+        if mins < 60 { return "\(mins) 分钟" }
+        return "\(mins / 60) 小时 \(mins % 60) 分"
+    }
+
     private var grid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 16)], spacing: 20) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 115), spacing: 14)], spacing: 16) {
                 ForEach(displayedBooks) { book in
                     Button {
                         if selectionMode { toggleSelection(book) } else { readingBook = book }
@@ -257,8 +293,9 @@ struct BookshelfView: View {
                     .contextMenu { contextMenu(book) }
                 }
             }
-            .padding(16)
+            .padding(14)
         }
+        .background(palette.background)
     }
 
     private var list: some View {
@@ -277,28 +314,35 @@ struct BookshelfView: View {
             .buttonStyle(.plain)
             .contextMenu { contextMenu(book) }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(palette.background)
     }
 
     private func gridCell(_ book: Book) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             BookCoverView(book: book, width: 100, height: 132)
-            Text(book.title).font(.subheadline).lineLimit(1).foregroundColor(.primary)
+                .shadow(color: .black.opacity(0.18), radius: 5, x: 0, y: 3)
+            Text(book.title).font(.subheadline).lineLimit(1).foregroundColor(palette.textPrimary)
             HStack(spacing: 4) {
-                ProgressView(value: min(max(book.progress, 0), 1)).tint(.accentColor)
-                Text("\(Int(book.progress * 100))%").font(.caption2).foregroundColor(.secondary)
+                ProgressView(value: min(max(book.progress, 0), 1)).tint(palette.brand)
+                Text("\(Int(book.progress * 100))%").font(.caption2).foregroundColor(palette.textSecondary)
             }
-            Text("\(book.chapterCount) 章").font(.caption2).foregroundColor(.secondary)
+            Text("\(book.chapterCount) 章").font(.caption2).foregroundColor(palette.textTertiary)
         }
+        .padding(10)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.divider.opacity(0.7), lineWidth: 0.5))
     }
 
     private func listCell(_ book: Book) -> some View {
         HStack(spacing: 12) {
             BookCoverView(book: book, width: 44, height: 60)
             VStack(alignment: .leading, spacing: 4) {
-                Text(book.title).font(.headline).lineLimit(1)
+                Text(book.title).font(.headline).lineLimit(1).foregroundColor(palette.textPrimary)
                 Text("\(book.chapterCount) 章 · \(Int(book.progress * 100))%")
-                    .font(.caption).foregroundColor(.secondary)
-                if let last = book.lastReadAt { Text(last, style: .date).font(.caption2).foregroundColor(.secondary) }
+                    .font(.caption).foregroundColor(palette.textSecondary)
+                if let last = book.lastReadAt { Text(last, style: .date).font(.caption2).foregroundColor(palette.textTertiary) }
             }
         }
     }

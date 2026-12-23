@@ -6,6 +6,8 @@ struct RootView: View {
     @ObservedObject private var readerSettings = ReaderSettings.shared
     @Environment(\.colorScheme) private var colorScheme
 
+    private var palette: AppPalette { AppPalette(theme: appTheme.theme, dark: colorScheme == .dark) }
+
     var body: some View {
         TabView(selection: $tab) {
             BookshelfView()
@@ -21,5 +23,8 @@ struct RootView: View {
                 .tag(2)
         }
         .tint(appTheme.theme.color("brand", dark: colorScheme == .dark))
+        .toolbarBackground(palette.background, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .environment(\.appPalette, palette)
     }
 }
