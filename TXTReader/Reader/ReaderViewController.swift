@@ -48,6 +48,8 @@ final class ReaderViewController: UIViewController {
     private let highlightStore = HighlightStore.shared
     private let speech = SpeechService()
     private var speechActive = false
+    private var lastInteractionDate = Date()
+    private var screenOffTimer: Timer?
 
     private let backgroundView = UIView()
     private let backgroundImageView = UIImageView()
@@ -188,6 +190,8 @@ final class ReaderViewController: UIViewController {
         stats.beginSession(bookId: viewModel.book.id)
         stats.noteOpened(viewModel.book.id)
         UIApplication.shared.isIdleTimerDisabled = settings.keepScreenOn
+        lastInteractionDate = Date()
+        startScreenOffTimer()
         refreshVolumeObserver()
     }
 
@@ -195,6 +199,8 @@ final class ReaderViewController: UIViewController {
         super.viewWillDisappear(animated)
         stopSpeech()
         stopAutoRead()
+        screenOffTimer?.invalidate()
+        screenOffTimer = nil
         volumeObserver?.detach()
         volumeObserver = nil
         saveProgress()
@@ -333,6 +339,30 @@ final class ReaderViewController: UIViewController {
         controlsVisible.toggle()
         topBar.isHidden = !controlsVisible
         bottomBar.isHidden = !controlsVisible
+    }
+
+    // MARK: - 自动熄屏
+
+    private func startScreenOffTimer() {
+        screenOffTimer?.invalidate()
+        screenOffTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+            self?.checkScreenOff()
+        }
+    }
+
+    private func checkScreenOff() {
+        let minutes = settings.autoScreenOffMinutes
+        if minutes <= 0 {
+            UIApplication.shared.isIdleTimerDisabled = settings.keepScreenOn
+            return
+        }
+        let idle = Date().timeIntervalSince(lastInteractionDate)
+        UIApplication.shared.isIdleTimerDisabled = idle < minutes * 60
+    }
+
+    private func registerInteraction() {
+        lastInteractionDate = Date()
+        checkScreenOff()
     }
 
     // MARK: - 设置变更
@@ -772,6 +802,7 @@ final class ReaderViewController: UIViewController {
     }
 
     private func pageDidChange() {
+        lastInteractionDate = Date()
         stats.addPageTurn()
         updateStatus()
         saveProgress()
@@ -780,6 +811,7 @@ final class ReaderViewController: UIViewController {
     // MARK: - 手势
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        registerInteraction()
         if !controlsVisible || !settings.tapToTurn {
             toggleControls()
             return
@@ -1174,6 +1206,7 @@ extension ReaderViewController: UIPageViewControllerDataSource, UIPageViewContro
 extension ReaderViewController: UIScrollViewDelegate {
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        lastInteractionDate = Date()
         guard settings.pageTurnStyle == .scroll, !scrollBusy, !scrollBlocks.isEmpty else { return }
         let y = scrollView.contentOffset.y
 

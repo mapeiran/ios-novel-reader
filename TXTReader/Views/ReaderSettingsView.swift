@@ -111,6 +111,12 @@ struct ReaderSettingsContent: View {
                 Toggle("繁体转简体", isOn: $settings.simplifiedChinese)
                 Toggle("阅读时常亮", isOn: $settings.keepScreenOn)
                 Stepper("自动阅读间隔：\(Int(settings.autoReadInterval)) 秒", value: $settings.autoReadInterval, in: 5...120, step: 5)
+                Picker("无操作自动熄屏", selection: $settings.autoScreenOffMinutes) {
+                    Text("关闭").tag(0.0)
+                    ForEach([1.0, 3.0, 5.0, 10.0, 15.0, 30.0], id: \.self) { m in
+                        Text("\(Int(m)) 分钟").tag(m)
+                    }
+                }
             }
         }
         .scrollContentBackground(.hidden)
