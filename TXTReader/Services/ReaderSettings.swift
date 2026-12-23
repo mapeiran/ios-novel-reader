@@ -65,6 +65,7 @@ final class ReaderSettings: ObservableObject {
     @Published var nightThemeKey: String { didSet { defaults.set(nightThemeKey, forKey: "reader.nightThemeKey") } }
     @Published var autoOpenLastRead: Bool { didSet { defaults.set(autoOpenLastRead, forKey: "reader.autoOpenLastRead") } }
     @Published var textAlignment: ReaderTextAlignment { didSet { defaults.set(textAlignment.rawValue, forKey: "reader.textAlignment") } }
+    @Published var bottomAlignedPagination: Bool { didSet { defaults.set(bottomAlignedPagination, forKey: "reader.bottomAlignedPagination") } }
     @Published var speechRate: Double { didSet { defaults.set(speechRate, forKey: "reader.speechRate") } }
     @Published var speechVoiceID: String { didSet { defaults.set(speechVoiceID, forKey: "reader.speechVoiceID") } }
     @Published var speechAutoContinue: Bool { didSet { defaults.set(speechAutoContinue, forKey: "reader.speechAutoContinue") } }
@@ -97,6 +98,7 @@ final class ReaderSettings: ObservableObject {
         nightThemeKey = d.string(forKey: "reader.nightThemeKey") ?? "night2"
         autoOpenLastRead = d.bool(forKey: "reader.autoOpenLastRead")
         textAlignment = ReaderTextAlignment(rawValue: d.string(forKey: "reader.textAlignment") ?? "") ?? .justified
+        bottomAlignedPagination = d.bool(forKey: "reader.bottomAlignedPagination")
         speechRate = d.object(forKey: "reader.speechRate") != nil ? d.double(forKey: "reader.speechRate") : 0.5
         speechVoiceID = d.string(forKey: "reader.speechVoiceID") ?? ""
         speechAutoContinue = d.object(forKey: "reader.speechAutoContinue") != nil ? d.bool(forKey: "reader.speechAutoContinue") : true
@@ -114,7 +116,8 @@ final class ReaderSettings: ObservableObject {
                    firstLineIndent: firstLineIndent,
                    textColor: theme.textUIColor,
                    simplified: simplifiedChinese,
-                   alignment: textAlignment.nsAlignment)
+                   alignment: textAlignment.nsAlignment,
+                   bottomAligned: bottomAlignedPagination)
     }
 
     var typography: Typography { typography(for: theme) }

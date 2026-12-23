@@ -38,10 +38,18 @@ final class ReaderViewModel {
         let attributed = typography.attributedString(for: text)
         let ranges = PaginationService.paginate(attributed: attributed, in: readRect)
         let pages = ranges.enumerated().map { i, range -> PageModel in
-            let sub = attributed.attributedSubstring(from: range)
+            var sub = attributed.attributedSubstring(from: range)
+            let h = PaginationService.textHeight(attributed: sub, width: readRect.width)
+            var height = h
+            if typography.bottomAligned, i < ranges.count - 1 {
+                let leftover = readRect.height - h
+                if leftover > 0 {
+                    sub = PaginationService.bottomAligned(sub, rect: readRect, leftover: leftover)
+                    height = readRect.height
+                }
+            }
             return PageModel(chapterIndex: index, pageIndex: i, totalPages: ranges.count,
-                             range: range, content: sub,
-                             textHeight: PaginationService.textHeight(attributed: sub, width: readRect.width))
+                             range: range, content: sub, textHeight: height)
         }
         pageCache[index] = pages
         return pages

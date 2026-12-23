@@ -12,6 +12,7 @@ struct Typography {
     var simplified: Bool = true
     var bionic: Bool = false
     var alignment: NSTextAlignment = .justified
+    var bottomAligned: Bool = false
 
     func attributedString(for text: String) -> NSAttributedString {
         let source = simplified ? EncodingDetector.toSimplified(text) : text

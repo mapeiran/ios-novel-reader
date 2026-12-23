@@ -75,6 +75,7 @@ struct ReaderSettingsContent: View {
                 Picker("对齐方式", selection: $settings.textAlignment) {
                     ForEach(ReaderTextAlignment.allCases) { Text($0.rawValue).tag($0) }
                 }
+                Toggle("分页底部对齐", isOn: $settings.bottomAlignedPagination)
                 Toggle("显示状态栏", isOn: $settings.showStatusBar)
                 Toggle("显示滚动条", isOn: $settings.showScrollBar)
                 HStack {
