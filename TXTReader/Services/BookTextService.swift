@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 enum BookTextError: LocalizedError {
     case noBook
@@ -16,6 +17,11 @@ enum BookTextError: LocalizedError {
 
 /// TXT 文本工具：整本读写 / 章节编辑 / 合并 / 拆分
 enum BookTextService {
+
+    static func contentHash(_ text: String) -> String {
+        let digest = SHA256.hash(data: Data(text.utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
 
     static func fullText(of book: Book) -> String {
         (try? String(contentsOfFile: book.filePath, encoding: .utf8)) ?? ""

@@ -112,6 +112,7 @@ struct BookDetailView: View {
 
                 Section("转换") {
                     Button("转换为 EPUB（新建书籍）") { convertToEpub() }
+                    NavigationLink("手动分章") { ManualChapterView(book: book) }
                 }
 
                 Section {

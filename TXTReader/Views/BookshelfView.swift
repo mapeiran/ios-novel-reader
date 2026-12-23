@@ -29,6 +29,10 @@ struct BookshelfView: View {
     @State private var showBatchDeleteConfirm = false
     @State private var showBatchTagAlert = false
     @State private var batchTag = ""
+    @State private var showBatchRename = false
+    @State private var batchFind = ""
+    @State private var batchReplace = ""
+    @State private var showScriptDialog = false
     @ObservedObject private var header = ShelfHeaderStore.shared
     @ObservedObject private var statsStore = ReadingStatsStore.shared
 
@@ -172,6 +176,21 @@ struct BookshelfView: View {
                 Button("添加") { batchAddTag() }
                 Button("取消", role: .cancel) {}
             }
+            .alert("批量重命名", isPresented: $showBatchRename) {
+                TextField("查找（留空 = 加前缀）", text: $batchFind)
+                TextField("替换为 / 前缀", text: $batchReplace)
+                Button("应用") { batchRename() }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("对选中的 \(selectedIDs.count) 本书书名做查找替换")
+            }
+            .confirmationDialog("繁简互换", isPresented: $showScriptDialog, titleVisibility: .visible) {
+                Button("简体 → 繁体") { batchConvertScript(toTraditional: true) }
+                Button("繁体 → 简体") { batchConvertScript(toTraditional: false) }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("将转换选中的 \(selectedIDs.count) 本书全文，并重新分章")
+            }
         }
     }
 
@@ -195,6 +214,11 @@ struct BookshelfView: View {
             }
             Button("收藏") { batchFavorite() }
             Button("标签") { showBatchTagAlert = true }
+            Menu("更多") {
+                Button("批量重命名…") { showBatchRename = true }
+                Button("繁简互换…") { showScriptDialog = true }
+                Button("批量去重") { batchDeduplicate() }
+            }
             Button("删除", role: .destructive) { showBatchDeleteConfirm = true }
         }
         .font(.footnote)
@@ -240,6 +264,49 @@ struct BookshelfView: View {
 
     private func batchDelete() {
         for b in selectedBooks { library.delete(b) }
+        finishBatch()
+    }
+
+    private func batchRename() {
+        for var b in selectedBooks {
+            if batchFind.isEmpty {
+                b.title = batchReplace + b.title
+            } else {
+                b.title = b.title.replacingOccurrences(of: batchFind, with: batchReplace)
+            }
+            library.update(b)
+        }
+        batchFind = ""
+        batchReplace = ""
+        finishBatch()
+    }
+
+    private func batchConvertScript(toTraditional: Bool) {
+        for b in selectedBooks {
+            let text = BookTextService.fullText(of: b)
+            let converted = toTraditional ? EncodingDetector.toTraditional(text) : EncodingDetector.toSimplified(text)
+            if converted != text {
+                try? BookTextService.saveFullText(converted, for: b, library: library)
+            }
+        }
+        finishBatch()
+    }
+
+    private func batchDeduplicate() {
+        let targets = selectedBooks
+        var seen: [String: UUID] = [:]
+        var removed = 0
+        for b in targets {
+            let text = BookTextService.fullText(of: b)
+            let h = BookTextService.contentHash(text)
+            if seen[h] != nil {
+                library.delete(b)
+                removed += 1
+            } else {
+                seen[h] = b.id
+            }
+        }
+        message = "去重完成：删除 \(removed) 本重复的书"
         finishBatch()
     }
 

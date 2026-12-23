@@ -33,4 +33,11 @@ enum EncodingDetector {
         CFStringTransform(mutable, nil, "Traditional-Simplified" as CFString, false)
         return mutable as String
     }
+
+    /// 简体 → 繁体
+    static func toTraditional(_ text: String) -> String {
+        let mutable = NSMutableString(string: text)
+        CFStringTransform(mutable, nil, "Simplified-Traditional" as CFString, false)
+        return mutable as String
+    }
 }
