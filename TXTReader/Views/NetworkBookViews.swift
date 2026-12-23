@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - WebDAV
 
 struct WebDAVHomeView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     @AppStorage("webdav.url") private var urlString = ""
     @AppStorage("webdav.user") private var username = ""
@@ -35,6 +36,8 @@ struct WebDAVHomeView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("WebDAV")
         .toolbar {
             if client != nil {
@@ -56,6 +59,7 @@ struct WebDAVHomeView: View {
 }
 
 struct WebDAVDirectoryView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     let client: WebDAVClient
     let path: String
@@ -97,6 +101,8 @@ struct WebDAVDirectoryView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle(path.isEmpty ? "根目录" : (path as NSString).lastPathComponent.removingPercentEncoding ?? "目录")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -148,6 +154,7 @@ struct WebDAVDirectoryView: View {
 // MARK: - OPDS
 
 struct OPDSHomeView: View {
+    @Environment(\.appPalette) private var palette
     @AppStorage("opds.url") private var urlString = ""
     @State private var showBrowser = false
 
@@ -172,6 +179,8 @@ struct OPDSHomeView: View {
                     .font(.caption).foregroundColor(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("OPDS 书库")
         .navigationDestination(isPresented: $showBrowser) {
             if let parsedURL { OPDSBrowserView(url: parsedURL) }
@@ -180,6 +189,7 @@ struct OPDSHomeView: View {
 }
 
 struct OPDSBrowserView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     let url: URL
 
@@ -201,6 +211,8 @@ struct OPDSBrowserView: View {
                 entryRow(entry)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle(feed?.title ?? "OPDS")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }

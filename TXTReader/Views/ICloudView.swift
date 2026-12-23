@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 /// iCloud Drive 入口：通过系统文件选择器从 iCloud Drive 导入 / 导出备份
 struct ICloudView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     @State private var showImporter = false
     @State private var showExporter = false
@@ -41,6 +42,8 @@ struct ICloudView: View {
                     .font(.caption).foregroundColor(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("iCloud")
         .navigationBarTitleDisplayMode(.inline)
         .overlay { if importing { ProgressView("导入中…").padding(20).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12)) } }

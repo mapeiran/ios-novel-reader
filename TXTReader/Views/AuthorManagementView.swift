@@ -8,6 +8,7 @@ struct AuthorGroup: Identifiable {
 
 /// 作者管理：按作者分组 → 查看/重命名
 struct AuthorListView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
 
     private var groups: [AuthorGroup] {
@@ -32,6 +33,8 @@ struct AuthorListView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("作者管理")
     }
 
@@ -42,6 +45,7 @@ struct AuthorListView: View {
 }
 
 struct AuthorBooksView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     let author: String
 
@@ -61,6 +65,8 @@ struct AuthorBooksView: View {
                     .font(.caption).foregroundColor(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle(author)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

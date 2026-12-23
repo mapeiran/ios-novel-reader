@@ -33,6 +33,7 @@ enum TXTTextTools {
 }
 
 struct TXToolsView: View {
+    @Environment(\.appPalette) private var palette
     var body: some View {
         List {
             Section("TXT 工具") {
@@ -45,6 +46,8 @@ struct TXToolsView: View {
                     .font(.caption).foregroundColor(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("TXT 工具")
     }
 }
@@ -52,6 +55,7 @@ struct TXToolsView: View {
 enum TXTPickerMode { case edit, split }
 
 struct TXTBookPickerView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     let mode: TXTPickerMode
 
@@ -63,11 +67,14 @@ struct TXTBookPickerView: View {
                 NavigationLink(book.title) { TXTSplitView(book: book) }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle(mode == .edit ? "选择要编辑的书" : "选择要拆分的书")
     }
 }
 
 struct TXTEditorView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     let book: Book
 
@@ -79,11 +86,14 @@ struct TXTEditorView: View {
                 Text(ch.title).lineLimit(1)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("章节编辑")
     }
 }
 
 struct TXTChapterEditorView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     let book: Book
     let chapterIndex: Int
@@ -95,8 +105,13 @@ struct TXTChapterEditorView: View {
     var body: some View {
         TextEditor(text: $text)
             .font(.system(size: 15))
+            .foregroundColor(palette.textPrimary)
+            .scrollContentBackground(.hidden)
+            .background(palette.background)
             .padding(4)
-            .navigationTitle(chapterTitle)
+            .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle(chapterTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
@@ -140,6 +155,7 @@ struct TXTChapterEditorView: View {
 }
 
 struct TXTMergeView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     @State private var selected: Set<UUID> = []
     @State private var title = ""
@@ -167,6 +183,8 @@ struct TXTMergeView: View {
                     .disabled(selected.count < 2)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("TXT 合并")
         .alert("提示", isPresented: Binding(get: { message != nil },
                                            set: { if !$0 { message = nil } })) {
@@ -188,6 +206,7 @@ struct TXTMergeView: View {
 }
 
 struct TXTSplitView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     let book: Book
 
@@ -217,6 +236,8 @@ struct TXTSplitView: View {
                     .disabled(from > to || chapters.isEmpty)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("TXT 拆分")
         .onAppear {
             if chapters.count > 0 && to == 0 { to = chapters.count - 1 }
