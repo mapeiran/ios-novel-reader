@@ -48,6 +48,17 @@ struct ReadingStatsDetailView: View {
                 }
             }
 
+            Section("本周") {
+                statRow("本周时长", duration(weekSeconds))
+                statRow("本周天数", "\(weekDaysRead) 天")
+                statRow("本周翻页", "\(weekPages) 次")
+            }
+
+            Section("阅读效率") {
+                statRow("平均每页用时", avgPageTimeText)
+                statRow("阅读速度", overallSpeedText)
+            }
+
             Section("全部") {
                 statRow("总阅读时长", duration(store.stats.totalSeconds))
                 statRow("累计阅读天数", "\(store.readingDays) 天")
@@ -98,6 +109,37 @@ struct ReadingStatsDetailView: View {
     private var monthSeconds: Double { monthStats.reduce(0) { $0 + $1.seconds } }
     private var monthPages: Int { monthStats.reduce(0) { $0 + $1.pages } }
     private var monthDaysRead: Int { monthStats.filter { $0.seconds > 0 }.count }
+
+    private var weekKeys: [String] {
+        let cal = Calendar.current
+        let today = Date()
+        return (0...6).compactMap { offset in
+            cal.date(byAdding: .day, value: -offset, to: today).map { ReadingStatsStore.dayKey($0) }
+        }
+    }
+
+    private var weekSeconds: Double {
+        weekKeys.compactMap { store.stats.daily[$0]?.seconds }.reduce(0, +)
+    }
+
+    private var weekPages: Int {
+        weekKeys.compactMap { store.stats.daily[$0]?.pages }.reduce(0, +)
+    }
+
+    private var weekDaysRead: Int {
+        weekKeys.compactMap { store.stats.daily[$0] }.filter { $0.seconds > 0 }.count
+    }
+
+    private var avgPageTimeText: String {
+        guard store.stats.totalPages > 0 else { return "—" }
+        let secs = store.stats.totalSeconds / Double(store.stats.totalPages)
+        return String(format: "%.1f 秒/页", secs)
+    }
+
+    private var overallSpeedText: String {
+        guard store.stats.totalSeconds > 60 else { return "—" }
+        return String(format: "%.1f 页/分", Double(store.stats.totalPages) / (store.stats.totalSeconds / 60))
+    }
 
     private var speedText: String {
         guard monthSeconds > 60 else { return "—" }

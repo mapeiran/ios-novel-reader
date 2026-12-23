@@ -11,6 +11,7 @@ struct BookDetailView: View {
     @State private var coverItem: PhotosPickerItem?
     @State private var conversionMessage: String?
     @State private var showClearConfirm = false
+    @ObservedObject private var statsStore = ReadingStatsStore.shared
     let onRead: (Book) -> Void
 
     init(book: Book, onRead: @escaping (Book) -> Void = { _ in }) {
@@ -103,6 +104,12 @@ struct BookDetailView: View {
                     }
                 }
 
+                Section("本书阅读") {
+                    row("阅读时长", durationText(bookSeconds))
+                    row("阅读天数", "\(bookDays) 天")
+                    row("翻页", "\(bookPages) 次")
+                }
+
                 Section("文件信息") {
                     row("字数", "\(book.totalChars) 字")
                     row("文件大小", byteText(book.fileSize))
@@ -150,6 +157,22 @@ struct BookDetailView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
             }
         }
+    }
+
+    private var bookSessions: [ReadingSession] {
+        statsStore.sessions.filter { $0.bookId == book.id }
+    }
+
+    private var bookSeconds: Double { bookSessions.reduce(0) { $0 + $1.seconds } }
+    private var bookPages: Int { bookSessions.reduce(0) { $0 + $1.pages } }
+    private var bookDays: Int {
+        Set(bookSessions.map { ReadingStatsStore.dayKey($0.startedAt) }).count
+    }
+
+    private func durationText(_ seconds: Double) -> String {
+        let mins = Int(seconds) / 60
+        if mins < 60 { return "\(mins) 分钟" }
+        return "\(mins / 60) 小时 \(mins % 60) 分"
     }
 
     private var shareText: String {
