@@ -10,6 +10,24 @@ enum ReadingDirection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum ReaderTextAlignment: String, CaseIterable, Identifiable {
+    case justified = "两端对齐"
+    case left = "左对齐"
+    case center = "居中"
+    case right = "右对齐"
+
+    var id: String { rawValue }
+
+    var nsAlignment: NSTextAlignment {
+        switch self {
+        case .justified: return .justified
+        case .left: return .left
+        case .center: return .center
+        case .right: return .right
+        }
+    }
+}
+
 enum PageTurnStyle: String, CaseIterable, Identifiable {
     case curl = "仿真翻页"
     case slide = "平移翻页"
@@ -46,6 +64,10 @@ final class ReaderSettings: ObservableObject {
     @Published var autoNightTheme: Bool { didSet { defaults.set(autoNightTheme, forKey: "reader.autoNightTheme") } }
     @Published var nightThemeKey: String { didSet { defaults.set(nightThemeKey, forKey: "reader.nightThemeKey") } }
     @Published var autoOpenLastRead: Bool { didSet { defaults.set(autoOpenLastRead, forKey: "reader.autoOpenLastRead") } }
+    @Published var textAlignment: ReaderTextAlignment { didSet { defaults.set(textAlignment.rawValue, forKey: "reader.textAlignment") } }
+    @Published var speechRate: Double { didSet { defaults.set(speechRate, forKey: "reader.speechRate") } }
+    @Published var speechVoiceID: String { didSet { defaults.set(speechVoiceID, forKey: "reader.speechVoiceID") } }
+    @Published var speechAutoContinue: Bool { didSet { defaults.set(speechAutoContinue, forKey: "reader.speechAutoContinue") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -74,6 +96,10 @@ final class ReaderSettings: ObservableObject {
         autoNightTheme = d.bool(forKey: "reader.autoNightTheme")
         nightThemeKey = d.string(forKey: "reader.nightThemeKey") ?? "night2"
         autoOpenLastRead = d.bool(forKey: "reader.autoOpenLastRead")
+        textAlignment = ReaderTextAlignment(rawValue: d.string(forKey: "reader.textAlignment") ?? "") ?? .justified
+        speechRate = d.object(forKey: "reader.speechRate") != nil ? d.double(forKey: "reader.speechRate") : 0.5
+        speechVoiceID = d.string(forKey: "reader.speechVoiceID") ?? ""
+        speechAutoContinue = d.object(forKey: "reader.speechAutoContinue") != nil ? d.bool(forKey: "reader.speechAutoContinue") : true
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 
@@ -87,7 +113,8 @@ final class ReaderSettings: ObservableObject {
                    letterSpacing: letterSpacing,
                    firstLineIndent: firstLineIndent,
                    textColor: theme.textUIColor,
-                   simplified: simplifiedChinese)
+                   simplified: simplifiedChinese,
+                   alignment: textAlignment.nsAlignment)
     }
 
     var typography: Typography { typography(for: theme) }

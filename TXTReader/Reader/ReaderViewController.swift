@@ -47,6 +47,7 @@ final class ReaderViewController: UIViewController {
     private let bookmarks = BookmarkStore.shared
     private let highlightStore = HighlightStore.shared
     private let speech = SpeechService()
+    private var speechActive = false
 
     private let backgroundView = UIView()
     private let pageContainer = UIView()
@@ -1073,11 +1074,12 @@ final class ReaderViewController: UIViewController {
     }
 
     @objc private func toggleSpeech() {
-        if speech.isSpeaking {
+        if speech.isSpeaking || speechActive {
             stopSpeech()
             return
         }
         speech.onFinishUtterance = { [weak self] in self?.advanceForSpeech() }
+        speechActive = true
         speakButton.setTitle("停止", for: .normal)
         speakCurrentPage()
     }
@@ -1085,17 +1087,21 @@ final class ReaderViewController: UIViewController {
     private func speakCurrentPage() {
         let pages = viewModel.buildPages(forChapter: currentChapter)
         guard pages.indices.contains(currentPage) else { stopSpeech(); return }
-        speech.speak(pages[currentPage].content.string)
+        speech.speak(pages[currentPage].content.string,
+                     rate: Float(settings.speechRate),
+                     voiceID: settings.speechVoiceID)
     }
 
     private func stopSpeech() {
+        speechActive = false
         speech.stop()
         speech.onFinishUtterance = nil
         speakButton.setTitle("朗读", for: .normal)
     }
 
     private func advanceForSpeech() {
-        guard speech.isSpeaking else { return }
+        guard speechActive else { return }
+        guard settings.speechAutoContinue else { stopSpeech(); return }
         let pages = viewModel.buildPages(forChapter: currentChapter)
         let hasNext = currentPage + 1 < pages.count || currentChapter + 1 < viewModel.chapters.count
         guard hasNext else { stopSpeech(); return }

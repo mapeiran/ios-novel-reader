@@ -72,6 +72,9 @@ struct ReaderSettingsContent: View {
                 Picker("翻页方向", selection: $settings.readingDirection) {
                     ForEach(ReadingDirection.allCases) { Text($0.rawValue).tag($0) }
                 }
+                Picker("对齐方式", selection: $settings.textAlignment) {
+                    ForEach(ReaderTextAlignment.allCases) { Text($0.rawValue).tag($0) }
+                }
                 Toggle("显示状态栏", isOn: $settings.showStatusBar)
                 Toggle("显示滚动条", isOn: $settings.showScrollBar)
                 HStack {
@@ -79,6 +82,21 @@ struct ReaderSettingsContent: View {
                     Slider(value: $settings.tapZoneRatio, in: 0.2...0.45, step: 0.01)
                     Text("\(Int(settings.tapZoneRatio * 100))%").frame(width: 40, alignment: .trailing)
                 }
+            }
+
+            Section("听书") {
+                Picker("语音", selection: $settings.speechVoiceID) {
+                    Text("默认中文语音").tag("")
+                    ForEach(SpeechService.chineseVoices, id: \.identifier) { v in
+                        Text("\(v.name) (\(v.language))").tag(v.identifier)
+                    }
+                }
+                HStack {
+                    Text("语速")
+                    Slider(value: $settings.speechRate, in: 0.3...0.8, step: 0.05)
+                    Text(String(format: "%.2f", settings.speechRate)).frame(width: 40, alignment: .trailing)
+                }
+                Toggle("读完自动续播下一页", isOn: $settings.speechAutoContinue)
             }
 
             Section("其他") {

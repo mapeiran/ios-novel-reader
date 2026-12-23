@@ -15,12 +15,20 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String) {
+    static var chineseVoices: [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("zh") }
+    }
+
+    func speak(_ text: String, rate: Float = 0.5, voiceID: String = "") {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
-        utterance.rate = 0.5
+        if !voiceID.isEmpty, let v = AVSpeechSynthesisVoice(identifier: voiceID) {
+            utterance.voice = v
+        } else {
+            utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
+        }
+        utterance.rate = rate
         synthesizer.speak(utterance)
         isSpeaking = true
         isPaused = false

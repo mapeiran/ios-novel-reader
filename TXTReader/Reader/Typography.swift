@@ -11,6 +11,7 @@ struct Typography {
     var textColor: UIColor = .black
     var simplified: Bool = true
     var bionic: Bool = false
+    var alignment: NSTextAlignment = .justified
 
     func attributedString(for text: String) -> NSAttributedString {
         let source = simplified ? EncodingDetector.toSimplified(text) : text
@@ -24,7 +25,7 @@ struct Typography {
         paragraph.lineSpacing = lineSpacing
         paragraph.paragraphSpacing = paragraphSpacing
         paragraph.lineBreakMode = .byCharWrapping
-        paragraph.alignment = .justified
+        paragraph.alignment = alignment
         if firstLineIndent {
             paragraph.firstLineHeadIndent = fontSize * 2
             paragraph.headIndent = 0
