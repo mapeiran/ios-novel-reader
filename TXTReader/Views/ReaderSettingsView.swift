@@ -1,10 +1,13 @@
 import SwiftUI
+import PhotosUI
 
 /// 阅读设置 Form 内容（Settings tab 与阅读器内 sheet 共用）
 struct ReaderSettingsContent: View {
     var bookID: UUID? = nil
     @EnvironmentObject var settings: ReaderSettings
     @Environment(\.appPalette) private var palette
+    @State private var bgItem: PhotosPickerItem?
+    @ObservedObject private var bgStore = ReaderBackgroundStore.shared
 
     var body: some View {
         Form {
@@ -18,6 +21,10 @@ struct ReaderSettingsContent: View {
 
             Section("阅读主题") {
                 ThemePickerGrid(selection: $settings.themeKey)
+                PhotosPicker(selection: $bgItem, matching: .images) { Text("选择阅读背景图") }
+                if bgStore.imageData != nil {
+                    Button("移除阅读背景图", role: .destructive) { bgStore.clear() }
+                }
                 NavigationLink("主题管理（导入 / 导出）") { ThemeManagerView() }
                 Toggle("深色模式自动切换夜间主题", isOn: $settings.autoNightTheme)
                 if settings.autoNightTheme {
@@ -108,6 +115,14 @@ struct ReaderSettingsContent: View {
         }
         .scrollContentBackground(.hidden)
         .background(palette.background.ignoresSafeArea())
+        .onChange(of: bgItem) { item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    bgStore.setImage(data)
+                }
+            }
+        }
     }
 }
 
