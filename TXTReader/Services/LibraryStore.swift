@@ -102,6 +102,12 @@ final class LibraryStore: ObservableObject {
         saveBooks()
     }
 
+    func setBookAndChapters(_ book: Book, chapters: [Chapter]) {
+        if let i = books.firstIndex(where: { $0.id == book.id }) { books[i] = book }
+        chaptersMap[book.id.uuidString] = chapters
+        saveBooks(); saveChapters()
+    }
+
     func record(for book: Book) -> ReadingRecord? { records[book.id.uuidString] }
 
     func saveProgress(_ record: ReadingRecord) {

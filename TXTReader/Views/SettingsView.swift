@@ -32,6 +32,9 @@ struct SettingsView: View {
                     }
                     NavigationLink("外观主题") { AppThemeSettingsView() }
                 }
+                Section("TXT 工具") {
+                    NavigationLink("TXT 编辑 / 合并 / 拆分") { TXToolsView() }
+                }
                 Section("备份与恢复") {
                     Button("导出备份") { exportBackup() }
                     Button("导入备份") { showBackupImporter = true }
