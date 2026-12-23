@@ -5,6 +5,7 @@ struct BookCoverView: View {
     let book: Book
     var width: CGFloat = 90
     var height: CGFloat = 120
+    var cornerRadius: CGFloat = 6
 
     var body: some View {
         Group {
@@ -17,7 +18,7 @@ struct BookCoverView: View {
             }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
     }
 
     private var generated: some View {

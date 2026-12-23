@@ -8,9 +8,18 @@ enum AppRootTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+extension Notification.Name {
+    static let readingoShelfSelect = Notification.Name("readingo.shelf.select")
+    static let readingoOpenCategoryManager = Notification.Name("readingo.shelf.categoryManager")
+    static let readingoSetShelfLayout = Notification.Name("readingo.shelf.layout")
+    static let readingoSetShelfSort = Notification.Name("readingo.shelf.sort")
+    static let readingoImportBooks = Notification.Name("readingo.shelf.import")
+}
+
 /// Readingo 风格主壳：顶部居中 4 段导航
 struct ReadingoShellView: View {
     @State private var tab: AppRootTab = .shelf
+    @State private var showShelfSearch = false
     @Environment(\.appPalette) private var palette
 
     var body: some View {
@@ -26,11 +35,11 @@ struct ReadingoShellView: View {
             }
         }
         .background(palette.background.ignoresSafeArea())
+        .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
     }
 
     private var topBar: some View {
-        HStack {
-            Spacer(minLength: 0)
+        VStack(spacing: 0) {
             HStack(spacing: 2) {
                 ForEach(AppRootTab.allCases) { t in
                     Button { tab = t } label: {
@@ -47,9 +56,57 @@ struct ReadingoShellView: View {
             .padding(4)
             .background(palette.surface, in: Capsule())
             .overlay(Capsule().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
-            Spacer(minLength: 0)
+            .padding(.vertical, 4)
+
+            if tab == .shelf { shelfBar }
         }
-        .padding(.vertical, 4)
+    }
+
+    private var shelfBar: some View {
+        HStack(spacing: 8) {
+            Button { showShelfSearch = true } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").foregroundColor(palette.textSecondary)
+                    Text("搜索").foregroundColor(palette.textSecondary)
+                    Spacer(minLength: 0)
+                }
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(palette.surface, in: Capsule())
+                .overlay(Capsule().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
+            }
+            .buttonStyle(.plain)
+
+            Menu { shelfMoreMenuItems } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(palette.textPrimary)
+                    .frame(width: 34, height: 34)
+                    .background(palette.surface, in: Circle())
+                    .overlay(Circle().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+    }
+
+    @ViewBuilder
+    private var shelfMoreMenuItems: some View {
+        Button { NotificationCenter.default.post(name: .readingoImportBooks, object: nil) } label: { Label("导入图书", systemImage: "plus") }
+        Button { NotificationCenter.default.post(name: .readingoShelfSelect, object: nil) } label: { Label("选择", systemImage: "checkmark.circle") }
+        Button { NotificationCenter.default.post(name: .readingoOpenCategoryManager, object: nil) } label: { Label("分类管理", systemImage: "folder") }
+        Divider()
+        Section("书架样式") {
+            ForEach(ShelfLayoutMode.allCases) { m in
+                Button(m.rawValue) { NotificationCenter.default.post(name: .readingoSetShelfLayout, object: m.rawValue) }
+            }
+        }
+        Section("文件排序") {
+            ForEach(ShelfSort.allCases) { s in
+                Button(s.rawValue) { NotificationCenter.default.post(name: .readingoSetShelfSort, object: s.rawValue) }
+            }
+        }
     }
 }
 
@@ -57,6 +114,11 @@ struct ReadingoShellView: View {
 struct LibraryHubView: View {
     @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
+    @ObservedObject private var categoryStore = CategoryStore.shared
+
+    private var authorCount: Int {
+        Set(library.books.compactMap { $0.author?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }).count
+    }
 
     var body: some View {
         NavigationStack {
@@ -71,9 +133,9 @@ struct LibraryHubView: View {
                     NavigationLink { ReadingReportView() } label: { hubRow("年度阅读报告", "calendar") }
                 }
                 Section("资源") {
-                    NavigationLink { CategoryManagementView() } label: { hubRow("分类", "folder") }
-                    NavigationLink { TagListView() } label: { hubRow("标签", "tag") }
-                    NavigationLink { AuthorListView() } label: { hubRow("作者", "person") }
+                    NavigationLink { CategoryManagementView() } label: { hubRowCount("分类", "folder", categoryStore.categories.count) }
+                    NavigationLink { TagListView() } label: { hubRowCount("标签", "tag", library.allTags.count) }
+                    NavigationLink { AuthorListView() } label: { hubRowCount("作者", "person", authorCount) }
                     NavigationLink { FontSettingsView() } label: { hubRow("字体", "textformat") }
                     NavigationLink { ThemeManagerView() } label: { hubRow("阅读主题", "paintbrush") }
                 }
@@ -92,6 +154,14 @@ struct LibraryHubView: View {
     private func hubRow(_ title: String, _ icon: String) -> some View {
         Label(title, systemImage: icon).foregroundColor(palette.textPrimary)
     }
+
+    private func hubRowCount(_ title: String, _ icon: String, _ count: Int) -> some View {
+        HStack {
+            Label(title, systemImage: icon).foregroundColor(palette.textPrimary)
+            Spacer()
+            Text("\(count)").foregroundColor(palette.textTertiary)
+        }
+    }
 }
 
 /// 统计 tab
@@ -103,31 +173,98 @@ struct StatsTabView: View {
     }
 }
 
-/// 我的 tab：Readingo 「我的」页的简化版
+/// 我的 tab：Readingo 「我的」页的分组
 struct MeHubView: View {
     @Environment(\.appPalette) private var palette
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    NavigationLink { AboutView() } label: { Label("专业版", systemImage: "crown") }
+                }
                 Section("设置") {
                     NavigationLink { AppThemeSettingsView() } label: { Label("外观设置", systemImage: "paintpalette") }
                     NavigationLink { ReaderSettingsContent().navigationTitle("阅读设置") } label: { Label("阅读设置", systemImage: "text.book.closed") }
                     NavigationLink { SettingsView() } label: { Label("软件设置", systemImage: "gear") }
-                    NavigationLink { LabView() } label: { Label("实验室", systemImage: "flask") }
+                    NavigationLink { LabView() } label: { Label("高级设置", systemImage: "slider.horizontal.3") }
                 }
                 Section("系统") {
                     NavigationLink { SettingsView() } label: { Label("备份与恢复", systemImage: "arrow.triangle.2.circlepath") }
+                    NavigationLink { ReadingStatsDetailView() } label: { Label("存储空间整理", systemImage: "internaldrive") }
                     NavigationLink { ReadingReportView() } label: { Label("年度阅读报告", systemImage: "calendar") }
                 }
                 Section("其它") {
+                    NavigationLink { LabView() } label: { Label("实验室", systemImage: "flask") }
                     NavigationLink { ReadingStatsDetailView() } label: { Label("阅读统计", systemImage: "chart.bar") }
-                    NavigationLink { BookSettingsView(bookID: UUID()) } label: { Label("单本设置（需从书内进入）", systemImage: "slider.horizontal.3") }
+                    NavigationLink { AboutView() } label: { Label("关于", systemImage: "info.circle") }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(palette.background.ignoresSafeArea())
             .navigationTitle("我的")
+        }
+    }
+}
+
+/// 关于页
+struct AboutView: View {
+    @Environment(\.appPalette) private var palette
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 8) {
+                    Image(systemName: "book.closed.fill").font(.system(size: 46)).foregroundColor(palette.brand)
+                    Text("TXT阅读器").font(.title3.bold()).foregroundColor(palette.textPrimary)
+                    Text("v1.0").font(.caption).foregroundColor(palette.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            }
+            Section {
+                Text("用户协议").foregroundColor(palette.textPrimary)
+                Text("隐私协议").foregroundColor(palette.textPrimary)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("关于")
+    }
+}
+
+/// 书架顶部搜索框弹出的搜索页
+struct ShelfSearchSheet: View {
+    @EnvironmentObject var library: LibraryStore
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.appPalette) private var palette
+    @State private var query = ""
+    @State private var readingBook: Book?
+
+    private var results: [Book] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return library.books }
+        return library.books.filter { $0.title.localizedCaseInsensitiveContains(q) || ($0.author ?? "").localizedCaseInsensitiveContains(q) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(results) { book in
+                Button { readingBook = book } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(book.title).foregroundColor(palette.textPrimary)
+                        Text("\(book.chapterCount) 章 · \(String(format: "%.1f%%", book.progress * 100))")
+                            .font(.caption).foregroundColor(palette.textSecondary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            .searchable(text: $query, prompt: "搜索书名 / 作者")
+            .navigationTitle("搜索")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
+            .fullScreenCover(item: $readingBook) { book in
+                ReaderContainerView(book: book)
+            }
         }
     }
 }

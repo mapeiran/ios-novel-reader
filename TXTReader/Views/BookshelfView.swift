@@ -141,9 +141,8 @@ struct BookshelfView: View {
                         .frame(maxWidth: .infinity)
                         .clipped()
                 }
-                if !library.books.isEmpty { todayCard }
-                if !categoryStore.categories.isEmpty { categoryChips }
-                if !library.allTags.isEmpty { tagChips }
+                shelfFilterRow
+                shelfTitle
                 Group {
                     if library.books.isEmpty {
                         emptyState
@@ -158,33 +157,7 @@ struct BookshelfView: View {
                 }
             }
             .background(palette.background.ignoresSafeArea())
-            .navigationTitle("书架")
-            .searchable(text: $searchText, prompt: "搜索书名 / 作者")
-            .toolbar {
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button(selectionMode ? "完成" : "选择") {
-                        selectionMode.toggle()
-                        if !selectionMode { selectedIDs.removeAll() }
-                    }
-                    Menu {
-                        ForEach(ShelfLayoutMode.allCases) { mode in
-                            Button(mode.rawValue) { layout = mode }
-                        }
-                    } label: {
-                        Image(systemName: "square.grid.2x2")
-                    }
-                    Menu {
-                        Picker("排序", selection: $sort) {
-                            ForEach(ShelfSort.allCases) { Text($0.rawValue).tag($0) }
-                        }
-                        Divider()
-                        Button { showImporter = true } label: { Label("导入图书", systemImage: "plus") }
-                        Button { showCategoryManager = true } label: { Label("分类管理", systemImage: "folder") }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .fileImporter(isPresented: $showImporter, allowedContentTypes: importTypes, allowsMultipleSelection: true) { result in
                 handleImport(result)
             }
@@ -211,6 +184,18 @@ struct BookshelfView: View {
                 .environmentObject(library)
             }
             .onAppear { migrateLegacyFolders(); autoOpenLastReadIfNeeded() }
+            .onReceive(NotificationCenter.default.publisher(for: .readingoShelfSelect)) { _ in
+                selectionMode.toggle()
+                if !selectionMode { selectedIDs.removeAll() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .readingoOpenCategoryManager)) { _ in showCategoryManager = true }
+            .onReceive(NotificationCenter.default.publisher(for: .readingoSetShelfLayout)) { note in
+                if let raw = note.object as? String, let m = ShelfLayoutMode(rawValue: raw) { layout = m }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .readingoSetShelfSort)) { note in
+                if let raw = note.object as? String, let s = ShelfSort(rawValue: raw) { sort = s }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .readingoImportBooks)) { _ in showImporter = true }
             .sheet(isPresented: $showCategoryManager) { CategoryManagementView().environmentObject(library) }
             .safeAreaInset(edge: .bottom) {
                 if selectionMode { selectionBar }
@@ -445,6 +430,53 @@ struct BookshelfView: View {
         .buttonStyle(.plain)
     }
 
+    private var filterLabel: String {
+        if let tag = tagFilter, !tag.isEmpty { return "标签：\(tag)" }
+        switch categoryFilter {
+        case .all: return "全部"
+        case .uncategorized: return "未分类"
+        case .category(let id):
+            if let c = categoryStore.categories.first(where: { $0.id == id }) { return categoryStore.path(of: c) }
+            return "全部"
+        }
+    }
+
+    private var shelfFilterRow: some View {
+        HStack {
+            Spacer()
+            Menu {
+                Button("全部") { categoryFilter = .all; tagFilter = nil }
+                Button("未分类") { categoryFilter = .uncategorized; tagFilter = nil }
+                ForEach(categoryStore.categories) { c in
+                    Button(categoryStore.path(of: c)) { categoryFilter = .category(c.id); tagFilter = nil }
+                }
+                if !library.allTags.isEmpty {
+                    Divider()
+                    ForEach(library.allTags, id: \.self) { tag in
+                        Button("标签：\(tag)") { tagFilter = tag }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(filterLabel).font(.system(size: 15, weight: .semibold)).foregroundColor(palette.textPrimary)
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundColor(palette.textPrimary)
+                }
+            }
+            Spacer()
+        }
+        .padding(.top, 2)
+        .padding(.bottom, 8)
+    }
+
+    private var shelfTitle: some View {
+        HStack {
+            Text("书架").font(.system(size: 28, weight: .bold)).foregroundColor(palette.textPrimary)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+    }
+
     private var todayCard: some View {
         let today = statsStore.stats.daily[ReadingStatsStore.dayKey()] ?? DailyReadingStat()
         let reading = library.books.filter { $0.status == .reading }.count
@@ -479,7 +511,7 @@ struct BookshelfView: View {
 
     private var grid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 115), spacing: 14)], spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 4), spacing: 18) {
                 ForEach(displayedBooks) { book in
                     Button {
                         if selectionMode { toggleSelection(book) } else { readingBook = book }
@@ -604,20 +636,29 @@ struct BookshelfView: View {
         .background(palette.background)
     }
 
+    private func progressLabel(_ book: Book) -> String {
+        if book.progress >= 0.995 { return "已读完" }
+        if book.progress <= 0.001 { return "未读" }
+        return String(format: "%.1f%%", book.progress * 100)
+    }
+
     private func gridCell(_ book: Book) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            BookCoverView(book: book, width: 100, height: 132)
-                .shadow(color: .black.opacity(0.18), radius: 5, x: 0, y: 3)
-            Text(book.title).font(.subheadline).lineLimit(1).foregroundColor(palette.textPrimary)
-            HStack(spacing: 4) {
-                ProgressView(value: min(max(book.progress, 0), 1)).tint(palette.brand)
-                Text("\(Int(book.progress * 100))%").font(.caption2).foregroundColor(palette.textSecondary)
-            }
-            Text("\(book.chapterCount) 章").font(.caption2).foregroundColor(palette.textTertiary)
+        let coverW = max(60, (UIScreen.main.bounds.width - 28 - 42) / 4)
+        let coverH = coverW * 1.32
+        return VStack(spacing: 6) {
+            Text(book.title)
+                .font(.system(size: 12))
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .foregroundColor(palette.textPrimary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 30, alignment: .top)
+            BookCoverView(book: book, width: coverW, height: coverH, cornerRadius: 0)
+            Text(progressLabel(book))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(palette.brand)
         }
-        .padding(10)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.divider.opacity(0.7), lineWidth: 0.5))
+        .frame(maxWidth: .infinity)
     }
 
     private func listCell(_ book: Book) -> some View {
