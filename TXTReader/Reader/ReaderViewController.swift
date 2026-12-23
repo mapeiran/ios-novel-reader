@@ -66,6 +66,11 @@ final class ReaderViewController: UIViewController {
     private let settingsButton = UIButton(type: .system)
     private let autoButton = UIButton(type: .system)
     private let searchButton = UIButton(type: .system)
+    private let sessionLabel = UILabel()
+    private let remainingLabel = UILabel()
+    private let progressSlider = UISlider()
+    private var sessionStart = Date()
+    private var elapsedTimer: Timer?
 
     private var autoReadTimer: Timer?
     private var isAutoReading = false
@@ -191,6 +196,13 @@ final class ReaderViewController: UIViewController {
         stats.beginSession(bookId: viewModel.book.id)
         stats.noteOpened(viewModel.book.id)
         UIApplication.shared.isIdleTimerDisabled = settings.keepScreenOn
+        sessionStart = Date()
+        elapsedTimer?.invalidate()
+        elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let rec = self.viewModel.makeRecord(chapterIndex: self.currentChapter, pageIndex: self.currentPage)
+            self.updateSessionLabels(rec: rec)
+        }
         lastInteractionDate = Date()
         startScreenOffTimer()
         refreshVolumeObserver()
@@ -202,6 +214,8 @@ final class ReaderViewController: UIViewController {
         stopAutoRead()
         screenOffTimer?.invalidate()
         screenOffTimer = nil
+        elapsedTimer?.invalidate()
+        elapsedTimer = nil
         volumeObserver?.detach()
         volumeObserver = nil
         saveProgress()
@@ -264,6 +278,16 @@ final class ReaderViewController: UIViewController {
         pageLabel.font = .systemFont(ofSize: 12)
         pageLabel.textColor = .secondaryLabel
         bottomBar.addSubview(pageLabel)
+        sessionLabel.font = .systemFont(ofSize: 12)
+        remainingLabel.font = .systemFont(ofSize: 12)
+        remainingLabel.textAlignment = .right
+        bottomBar.addSubview(sessionLabel)
+        bottomBar.addSubview(remainingLabel)
+        progressSlider.minimumValue = 0
+        progressSlider.maximumValue = 1
+        progressSlider.addTarget(self, action: #selector(progressSliderChanged(_:)), for: .touchUpInside)
+        progressSlider.addTarget(self, action: #selector(progressSliderChanged(_:)), for: .touchUpOutside)
+        bottomBar.addSubview(progressSlider)
 
         for (button, symbol, action) in [
             (chapterButton, "list.bullet", #selector(showChapters)),
@@ -298,22 +322,26 @@ final class ReaderViewController: UIViewController {
         let top = view.safeAreaInsets.top
         let bottom = view.safeAreaInsets.bottom
         let h: CGFloat = 44
+        let extra: CGFloat = 56
 
         topBar.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: top + h)
-        bottomBar.frame = CGRect(x: 0, y: view.bounds.height - bottom - h,
-                                 width: view.bounds.width, height: bottom + h)
+        bottomBar.frame = CGRect(x: 0, y: view.bounds.height - bottom - h - extra,
+                                 width: view.bounds.width, height: bottom + h + extra)
 
         let bw: CGFloat = 40
         let by = view.bounds.height - bottom - h
+        sessionLabel.frame = CGRect(x: 16, y: 0, width: 180, height: 18)
+        remainingLabel.frame = CGRect(x: view.bounds.width - 16 - 180, y: 0, width: 180, height: 18)
+        progressSlider.frame = CGRect(x: 16, y: 18, width: view.bounds.width - 32, height: 20)
         backButton.frame = CGRect(x: 8, y: top + 4, width: 36, height: 36)
         titleLabel.frame = .zero
 
         for (i, b) in [chapterButton, searchButton, bookmarkButton, speakButton].enumerated() {
             b.frame = CGRect(x: view.bounds.width - 8 - CGFloat(i + 1) * bw, y: top, width: bw, height: h)
         }
-        settingsButton.frame = CGRect(x: view.bounds.width - bw, y: 0, width: bw, height: h)
-        autoButton.frame = CGRect(x: view.bounds.width - bw * 2, y: 0, width: bw, height: h)
-        pageLabel.frame = CGRect(x: 16, y: 0, width: max(0, view.bounds.width - bw * 2 - 24), height: h)
+        settingsButton.frame = CGRect(x: view.bounds.width - bw, y: extra, width: bw, height: h)
+        autoButton.frame = CGRect(x: view.bounds.width - bw * 2, y: extra, width: bw, height: h)
+        pageLabel.frame = CGRect(x: 16, y: extra, width: max(0, view.bounds.width - bw * 2 - 24), height: h)
     }
 
     private func applyTheme() {
@@ -329,6 +357,11 @@ final class ReaderViewController: UIViewController {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
+        sessionLabel.textColor = fg.withAlphaComponent(0.7)
+        remainingLabel.textColor = fg.withAlphaComponent(0.7)
+        progressSlider.minimumTrackTintColor = fg.withAlphaComponent(0.8)
+        progressSlider.maximumTrackTintColor = fg.withAlphaComponent(0.15)
+        progressSlider.thumbTintColor = fg
         backButton.layer.cornerRadius = 18
         backButton.layer.borderWidth = 1
         backButton.layer.borderColor = fg.withAlphaComponent(0.2).cgColor
@@ -457,7 +490,10 @@ final class ReaderViewController: UIViewController {
         let pages = viewModel.buildPages(forChapter: currentChapter)
         titleLabel.text = "\(viewModel.book.title) · \(chapter.title)"
         let total = max(1, pages.count)
-        let pct = Int(viewModel.makeRecord(chapterIndex: currentChapter, pageIndex: currentPage).percent * 100)
+        let rec = viewModel.makeRecord(chapterIndex: currentChapter, pageIndex: currentPage)
+        let pct = Int(rec.percent * 100)
+        progressSlider.value = Float(rec.percent)
+        updateSessionLabels(rec: rec)
         if isDualPageActive && currentPage + 1 < pages.count {
             pageLabel.text = "第 \(currentPage + 1)-\(currentPage + 2)/\(total) 页 · \(pct)%"
         } else {
@@ -467,6 +503,24 @@ final class ReaderViewController: UIViewController {
                                            chapterIndex: currentChapter,
                                            charOffset: currentPageStartOffset)
         bookmarkButton.setImage(UIImage(systemName: hasBookmark ? "bookmark.fill" : "bookmark"), for: .normal)
+    }
+
+    private func updateSessionLabels(rec: ReadingRecord) {
+        let secs = Int(Date().timeIntervalSince(sessionStart))
+        sessionLabel.text = "本次时长：\(secs) 秒"
+        if rec.percent > 0.005 && secs > 0 {
+            let remain = Int(Double(secs) * (1 - rec.percent) / rec.percent)
+            remainingLabel.text = "读完剩余：\(remain) 秒"
+        } else {
+            remainingLabel.text = "读完剩余：-- 秒"
+        }
+    }
+
+    @objc private func progressSliderChanged(_ sender: UISlider) {
+        let p = Double(sender.value)
+        let len = (viewModel.fullText() as NSString).length
+        guard len > 0 else { return }
+        jumpTo(offset: Int(Double(len - 1) * p))
     }
 
     private var currentPageStartOffset: Int {
