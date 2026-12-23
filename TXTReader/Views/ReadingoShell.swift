@@ -22,6 +22,7 @@ struct ReadingoShellView: View {
     @State private var tab: AppRootTab = .shelf
     @State private var showShelfSearch = false
     @State private var debugShowReaderSettings = false
+    @State private var debugShowAppearance = false
     @Environment(\.appPalette) private var palette
 
     var body: some View {
@@ -38,6 +39,9 @@ struct ReadingoShellView: View {
         }
         .background(palette.background.ignoresSafeArea())
         .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
+        .sheet(isPresented: $debugShowAppearance) {
+            NavigationStack { AppThemeSettingsView() }
+        }
         .sheet(isPresented: $debugShowReaderSettings) {
             NavigationStack {
                 ReaderSettingsContent()
@@ -58,6 +62,9 @@ struct ReadingoShellView: View {
             }
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "reader" {
                 debugShowReaderSettings = true
+            }
+            if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "appearance" {
+                debugShowAppearance = true
             }
             if a.contains("-openBook") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {

@@ -63,6 +63,7 @@ struct AppThemeSettingsView: View {
     @ObservedObject private var header = ShelfHeaderStore.shared
     @Environment(\.colorScheme) private var scheme
     @State private var photoItem: PhotosPickerItem?
+    @AppStorage("shelfLayout") private var shelfLayout: ShelfLayoutMode = .grid
     @State private var currentIcon: String? = UIApplication.shared.alternateIconName
 
     private var dark: Bool { scheme == .dark }
@@ -76,7 +77,28 @@ struct AppThemeSettingsView: View {
 
     var body: some View {
         List {
-            Section("选择外观主题") {
+            Section("书架") {
+                Picker("书架列表样式", selection: $shelfLayout) {
+                    ForEach(ShelfLayoutMode.allCases) { Text($0.rawValue).tag($0) }
+                }
+                if let data = header.imageData, let ui = UIImage(data: data) {
+                    Image(uiImage: ui)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(height: 110)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                        .cornerRadius(8)
+                }
+                PhotosPicker(selection: $photoItem, matching: .images) {
+                    Text("书架头图")
+                }
+                if header.imageData != nil {
+                    Button("移除头图", role: .destructive) { header.clear() }
+                }
+            }
+
+            Section("主题") {
                 ForEach(AppTheme.all) { theme in
                     Button { selectTheme(theme) } label: {
                         HStack(spacing: 12) {
@@ -105,8 +127,23 @@ struct AppThemeSettingsView: View {
                         }
                     }
                 }
+                Picker("关联字体（选择该主题时自动应用）", selection: Binding(
+                    get: { store.associatedFonts[store.selectedID] ?? "" },
+                    set: { store.associatedFonts[store.selectedID] = $0 })) {
+                    Text("未设置").tag("")
+                    ForEach(FontStore.chineseSystemFonts, id: \.postScript) { f in
+                        Text(f.family).tag(f.postScript)
+                    }
+                    ForEach(FontStore.shared.importedFonts) { f in
+                        Text(f.name).tag(f.postScriptName)
+                    }
+                }
+                Text("外观主题影响应用界面（强调色等）；正文配色在「阅读设置 → 阅读主题」中单独设置。")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
-            Section("App 图标") {
+
+            Section("外观设置") {
                 ForEach(AppIconManager.options) { opt in
                     Button {
                         AppIconManager.set(opt.name)
@@ -120,61 +157,20 @@ struct AppThemeSettingsView: View {
                     }
                     .foregroundColor(.primary)
                 }
-            }
-
-            Section("主题关联字体") {
-                Picker("关联字体（选择该主题时自动应用）", selection: Binding(
-                    get: { store.associatedFonts[store.selectedID] ?? "" },
-                    set: { store.associatedFonts[store.selectedID] = $0 })) {
-                    Text("未设置").tag("")
-                    ForEach(FontStore.chineseSystemFonts, id: \.postScript) { f in
-                        Text(f.family).tag(f.postScript)
-                    }
-                    ForEach(FontStore.shared.importedFonts) { f in
-                        Text(f.name).tag(f.postScriptName)
-                    }
-                }
-            }
-
-            Section("底栏") {
                 Toggle("显示「我的」标签", isOn: $settings.showProfileTab)
             }
-
-            Section("书架头图") {
-                if let data = header.imageData, let ui = UIImage(data: data) {
-                    Image(uiImage: ui)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(height: 110)
-                        .frame(maxWidth: .infinity)
-                        .clipped()
-                        .cornerRadius(8)
+        }
+        .onChange(of: photoItem) { item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    header.setImage(data)
                 }
-                PhotosPicker(selection: $photoItem, matching: .images) {
-                    Text("选择书架头图")
-                }
-                if header.imageData != nil {
-                    Button("移除头图", role: .destructive) { header.clear() }
-                }
-            }
-            .onChange(of: photoItem) { item in
-                guard let item else { return }
-                Task {
-                    if let data = try? await item.loadTransferable(type: Data.self) {
-                        header.setImage(data)
-                    }
-                }
-            }
-
-            Section {
-                Text("外观主题影响应用界面（强调色等）；正文配色在「阅读设置 → 阅读主题」中单独设置。")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
             }
         }
         .scrollContentBackground(.hidden)
         .background(palette.background.ignoresSafeArea())
-        .navigationTitle("外观主题")
+        .navigationTitle("外观设置")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
