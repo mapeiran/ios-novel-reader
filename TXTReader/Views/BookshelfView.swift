@@ -23,6 +23,7 @@ struct BookshelfView: View {
     @State private var gridLayout = true
     @State private var detailBook: Book?
     @State private var tagFilter: String?
+    @State private var folderFilter: String?
     @State private var selectionMode = false
     @State private var selectedIDs: Set<UUID> = []
     @State private var showBatchDeleteConfirm = false
@@ -46,13 +47,48 @@ struct BookshelfView: View {
         if let tag = tagFilter, !tag.isEmpty {
             list = list.filter { $0.tags.contains(tag) }
         }
+        if let ff = folderFilter {
+            if ff.isEmpty { list = list.filter { ($0.folder ?? "").isEmpty } }
+            else { list = list.filter { $0.folder == ff } }
+        }
         switch sort {
         case .added: list.sort { $0.addedAt > $1.addedAt }
         case .lastRead: list.sort { ($0.lastReadAt ?? .distantPast) > ($1.lastReadAt ?? .distantPast) }
         case .title: list.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         case .progress: list.sort { $0.progress > $1.progress }
         }
-        return list
+        let pinned = list.filter { $0.pinned == true }
+        let rest = list.filter { $0.pinned != true }
+        return pinned + rest
+    }
+
+    private var folders: [String] {
+        Array(Set(library.books.compactMap { $0.folder }
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty })).sorted()
+    }
+
+    private var folderChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip("全部分类", selected: folderFilter == nil) { folderFilter = nil }
+                ForEach(folders, id: \.self) { f in
+                    chip(f, selected: folderFilter == f) {
+                        folderFilter = (folderFilter == f) ? nil : f
+                    }
+                }
+                chip("未分类", selected: folderFilter == "") {
+                    folderFilter = (folderFilter == "") ? nil : ""
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+        }
+    }
+
+    private func togglePin(_ book: Book) {
+        var b = book
+        b.pinned = (b.pinned == true) ? nil : true
+        library.update(b)
     }
 
     var body: some View {
@@ -68,6 +104,7 @@ struct BookshelfView: View {
                         .clipped()
                 }
                 if !library.books.isEmpty { todayCard }
+                if !folders.isEmpty { folderChips }
                 if !library.allTags.isEmpty { tagChips }
                 Group {
                     if library.books.isEmpty {
@@ -351,6 +388,9 @@ struct BookshelfView: View {
     private func contextMenu(_ book: Book) -> some View {
         Button { readingBook = book } label: { Label("阅读", systemImage: "book") }
         Button { detailBook = book } label: { Label("详情", systemImage: "info.circle") }
+        Button { togglePin(book) } label: {
+            Label(book.pinned == true ? "取消置顶" : "置顶", systemImage: book.pinned == true ? "pin.slash" : "pin")
+        }
         Button { library.toggleFavorite(book) } label: {
             Label(book.isFavorite ? "取消收藏" : "收藏", systemImage: book.isFavorite ? "star.slash" : "star")
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 /// 书籍详情：作者编辑、阅读状态、标签、文件信息
 struct BookDetailView: View {
@@ -7,6 +8,7 @@ struct BookDetailView: View {
     @Environment(\.appPalette) private var palette
     @State private var book: Book
     @State private var newTag = ""
+    @State private var coverItem: PhotosPickerItem?
     let onRead: (Book) -> Void
 
     init(book: Book, onRead: @escaping (Book) -> Void = { _ in }) {
@@ -39,6 +41,37 @@ struct BookDetailView: View {
                         ForEach(ReadingStatus.allCases) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                }
+
+                Section("分类") {
+                    TextField("分类文件夹（可空）", text: Binding(
+                        get: { book.folder ?? "" },
+                        set: { book.folder = $0.isEmpty ? nil : $0; library.update(book) }))
+                    Toggle("书架置顶", isOn: Binding(
+                        get: { book.pinned == true },
+                        set: { book.pinned = $0 ? true : nil; library.update(book) }))
+                }
+
+                Section("封面") {
+                    HStack(spacing: 12) {
+                        BookCoverView(book: book, width: 50, height: 66)
+                        PhotosPicker(selection: $coverItem, matching: .images) { Text("选择自定义封面") }
+                        if book.coverData != nil {
+                            Button("移除封面", role: .destructive) {
+                                book.coverData = nil
+                                library.update(book)
+                            }
+                        }
+                    }
+                }
+                .onChange(of: coverItem) { item in
+                    guard let item else { return }
+                    Task {
+                        if let data = try? await item.loadTransferable(type: Data.self) {
+                            book.coverData = data
+                            library.update(book)
+                        }
+                    }
                 }
 
                 Section("书评") {
