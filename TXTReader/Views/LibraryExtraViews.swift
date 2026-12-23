@@ -74,3 +74,36 @@ struct NotesListView: View {
         .navigationTitle("笔记")
     }
 }
+
+/// 回收站
+struct TrashView: View {
+    @EnvironmentObject var library: LibraryStore
+    @Environment(\.appPalette) private var palette
+
+    var body: some View {
+        List {
+            if library.trash.isEmpty {
+                Text("回收站是空的").foregroundColor(palette.textSecondary)
+            }
+            ForEach(library.trash) { book in
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(book.title).foregroundColor(palette.textPrimary).lineLimit(2)
+                        Text(book.addedAt, style: .date).font(.caption).foregroundColor(palette.textSecondary)
+                    }
+                    Spacer()
+                    Button("恢复") { library.restore(book) }
+                    Button(role: .destructive) { library.permanentlyDelete(book) } label: {
+                        Image(systemName: "trash")
+                    }
+                }
+            }
+            if !library.trash.isEmpty {
+                Button(role: .destructive) { library.emptyTrash() } label: { Text("清空回收站") }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("回收站")
+    }
+}

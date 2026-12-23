@@ -6,7 +6,9 @@ final class LibraryStore: ObservableObject {
     @Published private(set) var books: [Book] = []
     private var chaptersMap: [String: [Chapter]] = [:]
     private var records: [String: ReadingRecord] = [:]
+    @Published private(set) var trash: [Book] = []
     let storage: Storage
+    private var trashFile: URL { storage.root.appendingPathComponent("trash.json") }
 
     init(storage: Storage = Storage()) {
         self.storage = storage
@@ -76,6 +78,8 @@ final class LibraryStore: ObservableObject {
         }
         if pathFixed { saveBooks() }
 
+        trash = storage.read([Book].self, from: trashFile) ?? []
+
         for i in books.indices {
             if let r = records[books[i].id.uuidString] { books[i].progress = r.percent }
         }
@@ -119,10 +123,33 @@ final class LibraryStore: ObservableObject {
 
     func delete(_ book: Book) {
         books.removeAll { $0.id == book.id }
+        if !trash.contains(where: { $0.id == book.id }) { trash.insert(book, at: 0) }
+        saveBooks(); saveTrash()
+    }
+
+    func restore(_ book: Book) {
+        trash.removeAll { $0.id == book.id }
+        if !books.contains(where: { $0.id == book.id }) { books.append(book) }
+        saveBooks(); saveTrash()
+    }
+
+    func permanentlyDelete(_ book: Book) {
+        trash.removeAll { $0.id == book.id }
         chaptersMap.removeValue(forKey: book.id.uuidString)
         records.removeValue(forKey: book.id.uuidString)
         storage.deleteBookFiles(for: book.id)
-        saveBooks(); saveChapters(); saveRecords()
+        saveTrash(); saveChapters(); saveRecords()
+    }
+
+    func emptyTrash() {
+        let all = trash
+        trash.removeAll()
+        for b in all {
+            chaptersMap.removeValue(forKey: b.id.uuidString)
+            records.removeValue(forKey: b.id.uuidString)
+            storage.deleteBookFiles(for: b.id)
+        }
+        saveTrash(); saveChapters(); saveRecords()
     }
 
     func update(_ book: Book) {
@@ -185,6 +212,7 @@ final class LibraryStore: ObservableObject {
     }
 
     private func saveBooks() { storage.write(books, to: storage.booksFile) }
+    private func saveTrash() { storage.write(trash, to: trashFile) }
     private func saveChapters() { storage.write(chaptersMap, to: storage.chaptersFile) }
     private func saveRecords() { storage.write(records, to: storage.progressFile) }
 }

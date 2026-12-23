@@ -205,6 +205,9 @@ struct LibraryHubView: View {
                     NavigationLink { FontSettingsView() } label: { hubRow("字体", "a.square.fill") }
                     NavigationLink { ThemeManagerView() } label: { hubRow("阅读主题", "paintbrush") }
                 }
+                Section("其他") {
+                    NavigationLink { TrashView() } label: { hubRowCount("回收站", "trash", library.trash.count) }
+                }
                 Section("工具") {
                     NavigationLink { TXToolsView() } label: { hubRow("TXT 工具", "wrench.and.screwdriver") }
                     NavigationLink { BookMergeView() } label: { hubRow("书籍合并", "arrow.triangle.merge") }
