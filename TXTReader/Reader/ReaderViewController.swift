@@ -131,7 +131,7 @@ final class ReaderViewController: UIViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var prefersStatusBarHidden: Bool { true }
+    override var prefersStatusBarHidden: Bool { !settings.showStatusBar }
 
     // MARK: - 生命周期
 
@@ -292,6 +292,7 @@ final class ReaderViewController: UIViewController {
         applyTheme()
         rebuild()
         refreshVolumeObserver()
+        setNeedsStatusBarAppearanceUpdate()
     }
 
     // MARK: - 进度
@@ -549,7 +550,7 @@ final class ReaderViewController: UIViewController {
         case .changed:
             if case .idle = panState {
                 guard abs(translation.x) > 8 else { return }
-                let forward = translation.x < 0
+                let forward = settings.readingDirection == .rightToLeft ? translation.x > 0 : translation.x < 0
                 guard let pending = neighborPage(forward: forward) else { return }
                 let incoming = ReaderPageView(frame: readRect)
                 incoming.backgroundColor = settings.theme.backgroundUIColor
@@ -595,7 +596,7 @@ final class ReaderViewController: UIViewController {
     private func setupScroll() {
         let scroll = UIScrollView(frame: readRect)
         scroll.isPagingEnabled = false
-        scroll.showsVerticalScrollIndicator = true
+        scroll.showsVerticalScrollIndicator = settings.showScrollBar
         scroll.alwaysBounceVertical = true
         scroll.delegate = self
         scroll.backgroundColor = settings.theme.backgroundUIColor
@@ -689,7 +690,7 @@ final class ReaderViewController: UIViewController {
         guard let vc = makePageController(chapter: next.chapter, page: next.page) else { return }
         currentChapter = next.chapter
         currentPage = next.page
-        pageViewController?.setViewControllers([vc], direction: forward ? .forward : .reverse, animated: true)
+        pageViewController?.setViewControllers([vc], direction: navigationDirection(for: forward), animated: true)
         pageDidChange()
     }
 
@@ -714,14 +715,21 @@ final class ReaderViewController: UIViewController {
         }
         let point = gesture.location(in: view)
         let width = view.bounds.width
+        let ratio = CGFloat(settings.tapZoneRatio)
+        let rtl = settings.readingDirection == .rightToLeft
         stopAutoRead()
-        if point.x < width / 3 {
-            goPrevious()
-        } else if point.x > width / 3 * 2 {
-            goNext()
+        if point.x < width * ratio {
+            if rtl { goNext() } else { goPrevious() }
+        } else if point.x > width * (1 - ratio) {
+            if rtl { goPrevious() } else { goNext() }
         } else {
             toggleControls()
         }
+    }
+
+    private func navigationDirection(for forward: Bool) -> UIPageViewController.NavigationDirection {
+        if settings.readingDirection == .rightToLeft { return forward ? .reverse : .forward }
+        return forward ? .forward : .reverse
     }
 
     // MARK: - 自动阅读
@@ -867,16 +875,18 @@ extension ReaderViewController: UIPageViewControllerDataSource, UIPageViewContro
     func pageViewController(_ pageViewController: UIPageViewController,
                             viewControllerBefore viewController: UIViewController) -> UIViewController? {
         guard let content = viewController as? ReaderPageIdentifying else { return nil }
+        let forward = settings.readingDirection == .rightToLeft
         guard let prev = neighborPageStep(currentChapter: content.chapterIndex,
-                                          page: content.pageIndex, forward: false) else { return nil }
+                                          page: content.pageIndex, forward: forward) else { return nil }
         return makePageController(chapter: prev.chapter, page: prev.page)
     }
 
     func pageViewController(_ pageViewController: UIPageViewController,
                             viewControllerAfter viewController: UIViewController) -> UIViewController? {
         guard let content = viewController as? ReaderPageIdentifying else { return nil }
+        let forward = settings.readingDirection != .rightToLeft
         guard let next = neighborPageStep(currentChapter: content.chapterIndex,
-                                          page: content.pageIndex, forward: true) else { return nil }
+                                          page: content.pageIndex, forward: forward) else { return nil }
         return makePageController(chapter: next.chapter, page: next.page)
     }
 

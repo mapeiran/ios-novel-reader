@@ -3,6 +3,13 @@ import Combine
 import UIKit
 
 /// 翻页方式（参考 Readingo 的 Page Mode）
+enum ReadingDirection: String, CaseIterable, Identifiable {
+    case leftToRight = "从左到右"
+    case rightToLeft = "从右到左"
+
+    var id: String { rawValue }
+}
+
 enum PageTurnStyle: String, CaseIterable, Identifiable {
     case curl = "仿真翻页"
     case slide = "平移翻页"
@@ -31,6 +38,11 @@ final class ReaderSettings: ObservableObject {
     @Published var tapToTurn: Bool { didSet { defaults.set(tapToTurn, forKey: "reader.tapToTurn") } }
     @Published var volumeKeyTurn: Bool { didSet { defaults.set(volumeKeyTurn, forKey: "reader.volumeKeyTurn") } }
     @Published var dualPageLandscape: Bool { didSet { defaults.set(dualPageLandscape, forKey: "reader.dualPageLandscape") } }
+    @Published var readingDirection: ReadingDirection { didSet { defaults.set(readingDirection.rawValue, forKey: "reader.readingDirection") } }
+    @Published var showStatusBar: Bool { didSet { defaults.set(showStatusBar, forKey: "reader.showStatusBar") } }
+    @Published var showScrollBar: Bool { didSet { defaults.set(showScrollBar, forKey: "reader.showScrollBar") } }
+    @Published var tapZoneRatio: Double { didSet { defaults.set(tapZoneRatio, forKey: "reader.tapZoneRatio") } }
+    @Published var showProfileTab: Bool { didSet { defaults.set(showProfileTab, forKey: "reader.showProfileTab") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -51,6 +63,11 @@ final class ReaderSettings: ObservableObject {
         tapToTurn = d.object(forKey: "reader.tapToTurn") != nil ? d.bool(forKey: "reader.tapToTurn") : true
         volumeKeyTurn = d.bool(forKey: "reader.volumeKeyTurn")
         dualPageLandscape = d.bool(forKey: "reader.dualPageLandscape")
+        readingDirection = ReadingDirection(rawValue: d.string(forKey: "reader.readingDirection") ?? "") ?? .leftToRight
+        showStatusBar = d.object(forKey: "reader.showStatusBar") != nil ? d.bool(forKey: "reader.showStatusBar") : false
+        showScrollBar = d.object(forKey: "reader.showScrollBar") != nil ? d.bool(forKey: "reader.showScrollBar") : true
+        tapZoneRatio = d.object(forKey: "reader.tapZoneRatio") != nil ? d.double(forKey: "reader.tapZoneRatio") : 0.33
+        showProfileTab = d.object(forKey: "reader.showProfileTab") != nil ? d.bool(forKey: "reader.showProfileTab") : true
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 

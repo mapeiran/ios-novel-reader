@@ -50,6 +50,19 @@ struct ReaderSettingsContent: View {
                 Toggle("iPad 横屏双页", isOn: $settings.dualPageLandscape)
             }
 
+            Section("更多阅读设置") {
+                Picker("翻页方向", selection: $settings.readingDirection) {
+                    ForEach(ReadingDirection.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Toggle("显示状态栏", isOn: $settings.showStatusBar)
+                Toggle("显示滚动条", isOn: $settings.showScrollBar)
+                HStack {
+                    Text("点击区域")
+                    Slider(value: $settings.tapZoneRatio, in: 0.2...0.45, step: 0.01)
+                    Text("\(Int(settings.tapZoneRatio * 100))%").frame(width: 40, alignment: .trailing)
+                }
+            }
+
             Section("其他") {
                 Toggle("繁体转简体", isOn: $settings.simplifiedChinese)
                 Toggle("阅读时常亮", isOn: $settings.keepScreenOn)

@@ -51,6 +51,7 @@ final class AppThemeStore: ObservableObject {
 
 /// 外观主题选择页
 struct AppThemeSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
     @ObservedObject var store = AppThemeStore.shared
     @ObservedObject private var header = ShelfHeaderStore.shared
     @Environment(\.colorScheme) private var scheme
@@ -90,6 +91,10 @@ struct AppThemeSettingsView: View {
                     }
                 }
             }
+            Section("底栏") {
+                Toggle("显示「我的」标签", isOn: $settings.showProfileTab)
+            }
+
             Section("书架头图") {
                 if let data = header.imageData, let ui = UIImage(data: data) {
                     Image(uiImage: ui)
