@@ -2,11 +2,20 @@ import SwiftUI
 
 /// 阅读设置 Form 内容（Settings tab 与阅读器内 sheet 共用）
 struct ReaderSettingsContent: View {
+    var bookID: UUID? = nil
     @EnvironmentObject var settings: ReaderSettings
     @Environment(\.appPalette) private var palette
 
     var body: some View {
         Form {
+            if let bookID {
+                Section("单本设置") {
+                    NavigationLink("单本设置（主题 / 排版 / 仿生阅读）") {
+                        BookSettingsView(bookID: bookID)
+                    }
+                }
+            }
+
             Section("阅读主题") {
                 ThemePickerGrid(selection: $settings.themeKey)
                 NavigationLink("主题管理（导入 / 导出）") { ThemeManagerView() }
@@ -114,11 +123,12 @@ struct ThemePickerGrid: View {
 
 /// 阅读器里弹出用的 sheet 包装
 struct ReaderSettingsSheet: View {
+    var bookID: UUID? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            ReaderSettingsContent()
+            ReaderSettingsContent(bookID: bookID)
                 .navigationTitle("阅读设置")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

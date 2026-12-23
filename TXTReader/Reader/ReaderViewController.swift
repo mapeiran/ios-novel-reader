@@ -105,14 +105,27 @@ final class ReaderViewController: UIViewController {
     }
 
     private var effectiveTheme: ReaderTheme {
+        let bs = BookSettingsStore.shared.settings(for: viewModel.book.id)
+        if let key = bs.themeKey, !key.isEmpty {
+            return ReaderThemeStore.shared.theme(for: key)
+        }
         if settings.autoNightTheme && traitCollection.userInterfaceStyle == .dark {
-            return ReaderThemeStore.shared.theme(for: settings.nightThemeKey)
+            return ReaderThemeStore.shared.theme(for: bs.nightThemeKey ?? settings.nightThemeKey)
         }
         return settings.theme
     }
 
     private var effectiveTypography: Typography {
-        settings.typography(for: effectiveTheme)
+        var t = settings.typography(for: effectiveTheme)
+        let bs = BookSettingsStore.shared.settings(for: viewModel.book.id)
+        if bs.overrideTypography == true {
+            if let v = bs.fontSize { t.fontSize = v }
+            if let v = bs.lineSpacing { t.lineSpacing = v }
+            if let v = bs.paragraphSpacing { t.paragraphSpacing = v }
+            if let v = bs.firstLineIndent { t.firstLineIndent = v }
+        }
+        t.bionic = bs.bionicReading ?? false
+        return t
     }
 
     private var rightReadRect: CGRect {
@@ -304,6 +317,10 @@ final class ReaderViewController: UIViewController {
 
     private func bindSettings() {
         settings.objectWillChange
+            .debounce(for: .milliseconds(120), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in self?.applySettings() }
+            .store(in: &cancellables)
+        BookSettingsStore.shared.objectWillChange
             .debounce(for: .milliseconds(120), scheduler: DispatchQueue.main)
             .sink { [weak self] _ in self?.applySettings() }
             .store(in: &cancellables)
@@ -1046,7 +1063,7 @@ final class ReaderViewController: UIViewController {
     }
 
     @objc private func showSettings() {
-        let host = UIHostingController(rootView: ReaderSettingsSheet().environmentObject(settings))
+        let host = UIHostingController(rootView: ReaderSettingsSheet(bookID: viewModel.book.id).environmentObject(settings))
         host.modalPresentationStyle = .pageSheet
         if let sheet = host.sheetPresentationController {
             sheet.detents = [.large()]

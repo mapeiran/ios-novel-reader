@@ -10,6 +10,7 @@ struct Typography {
     var firstLineIndent: Bool = true
     var textColor: UIColor = .black
     var simplified: Bool = true
+    var bionic: Bool = false
 
     func attributedString(for text: String) -> NSAttributedString {
         let source = simplified ? EncodingDetector.toSimplified(text) : text
@@ -34,7 +35,51 @@ struct Typography {
             .foregroundColor: textColor
         ]
         if letterSpacing != 0 { attributes[.kern] = letterSpacing }
-        return NSAttributedString(string: source, attributes: attributes)
+        let result = NSMutableAttributedString(string: source, attributes: attributes)
+        if bionic { Self.applyBionic(to: result, font: font) }
+        return result
+    }
+
+    /// 仿生阅读：拉丁单词加粗前半；中文每 2 字加粗第 1 字
+    private static func applyBionic(to string: NSMutableAttributedString, font: UIFont) {
+        let boldFont: UIFont
+        if let desc = font.fontDescriptor.withSymbolicTraits(.traitBold) {
+            boldFont = UIFont(descriptor: desc, size: font.pointSize)
+        } else {
+            boldFont = font
+        }
+        let ns = string.string as NSString
+        let length = ns.length
+        var i = 0
+        while i < length {
+            let c = ns.character(at: i)
+            if isAlnum(c) {
+                var j = i
+                while j < length, isAlnum(ns.character(at: j)) { j += 1 }
+                let boldLen = max(1, (j - i) / 2)
+                string.addAttribute(.font, value: boldFont, range: NSRange(location: i, length: boldLen))
+                i = j
+            } else if isCJK(c) {
+                var j = i
+                while j < length, isCJK(ns.character(at: j)) { j += 1 }
+                var k = i
+                while k < j {
+                    string.addAttribute(.font, value: boldFont, range: NSRange(location: k, length: 1))
+                    k += 2
+                }
+                i = j
+            } else {
+                i += 1
+            }
+        }
+    }
+
+    private static func isAlnum(_ c: unichar) -> Bool {
+        (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+    }
+
+    private static func isCJK(_ c: unichar) -> Bool {
+        c >= 0x4E00 && c <= 0x9FFF
     }
 }
 
