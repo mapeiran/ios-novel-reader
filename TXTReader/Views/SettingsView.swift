@@ -29,15 +29,11 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("阅读") {
-                    NavigationLink("阅读设置") {
-                        ReaderSettingsContent().navigationTitle("阅读设置")
-                    }
-                    NavigationLink("外观主题") { AppThemeSettingsView() }
-                    Toggle("启动时自动打开上次阅读", isOn: $settings.autoOpenLastRead)
+                Section("安全") {
+                    Toggle("启动密码", isOn: $appLock.enabled)
                 }
-                Section("语言") {
-                    Button("打开系统语言设置") {
+                Section("外观设置") {
+                    Button("多语言") {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             UIApplication.shared.open(url)
                         }
@@ -45,8 +41,14 @@ struct SettingsView: View {
                     Text("iOS 的「设置 → TXT阅读器 → 语言」可切换 App 语言（系统支持中/英）")
                         .font(.caption).foregroundColor(.secondary)
                 }
-                Section("隐私") {
-                    Toggle("启动时锁定（Face ID / 密码）", isOn: $appLock.enabled)
+                Section("习惯") {
+                    Toggle("自动打开上次阅读文件", isOn: $settings.autoOpenLastRead)
+                }
+                Section("阅读") {
+                    NavigationLink("阅读设置") {
+                        ReaderSettingsContent().navigationTitle("阅读设置")
+                    }
+                    NavigationLink("外观设置") { AppThemeSettingsView() }
                 }
                 Section("iCloud") {
                     NavigationLink("iCloud Drive") { ICloudView() }
@@ -85,7 +87,7 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(palette.background.ignoresSafeArea())
-            .navigationTitle("设置")
+            .navigationTitle("软件设置")
             .fileExporter(isPresented: $showExporter, document: backupDocument,
                           contentType: .json, defaultFilename: backupFilename) { result in
                 if case .failure(let error) = result {

@@ -23,6 +23,7 @@ struct ReadingoShellView: View {
     @State private var showShelfSearch = false
     @State private var debugShowReaderSettings = false
     @State private var debugShowAppearance = false
+    @State private var debugShowSoftware = false
     @Environment(\.appPalette) private var palette
 
     var body: some View {
@@ -39,6 +40,7 @@ struct ReadingoShellView: View {
         }
         .background(palette.background.ignoresSafeArea())
         .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
+        .sheet(isPresented: $debugShowSoftware) { NavigationStack { SettingsView() } }
         .sheet(isPresented: $debugShowAppearance) {
             NavigationStack { AppThemeSettingsView() }
         }
@@ -59,6 +61,9 @@ struct ReadingoShellView: View {
                 case "me", "我的": tab = .me
                 default: break
                 }
+            }
+            if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "software" {
+                debugShowSoftware = true
             }
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "reader" {
                 debugShowReaderSettings = true
