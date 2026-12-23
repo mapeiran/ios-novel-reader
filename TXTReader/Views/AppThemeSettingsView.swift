@@ -38,8 +38,14 @@ final class AppThemeStore: ObservableObject {
         didSet { UserDefaults.standard.set(selectedID, forKey: "appThemeID") }
     }
 
+    /// 每个 App 主题关联的阅读字体 postscript name（可选）
+    @Published var associatedFonts: [String: String] = [:] {
+        didSet { UserDefaults.standard.set(associatedFonts, forKey: "appThemeFonts") }
+    }
+
     init() {
         selectedID = UserDefaults.standard.string(forKey: "appThemeID") ?? "default"
+        associatedFonts = (UserDefaults.standard.dictionary(forKey: "appThemeFonts") as? [String: String]) ?? [:]
     }
 
     var theme: AppTheme {
@@ -59,11 +65,18 @@ struct AppThemeSettingsView: View {
 
     private var dark: Bool { scheme == .dark }
 
+    private func selectTheme(_ theme: AppTheme) {
+        store.selectedID = theme.id
+        if let font = store.associatedFonts[theme.id], !font.isEmpty {
+            settings.fontName = font
+        }
+    }
+
     var body: some View {
         List {
             Section("选择外观主题") {
                 ForEach(AppTheme.all) { theme in
-                    Button { store.selectedID = theme.id } label: {
+                    Button { selectTheme(theme) } label: {
                         HStack(spacing: 12) {
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(theme.color("brand", dark: dark))
@@ -91,6 +104,20 @@ struct AppThemeSettingsView: View {
                     }
                 }
             }
+            Section("主题关联字体") {
+                Picker("关联字体（选择该主题时自动应用）", selection: Binding(
+                    get: { store.associatedFonts[store.selectedID] ?? "" },
+                    set: { store.associatedFonts[store.selectedID] = $0 })) {
+                    Text("未设置").tag("")
+                    ForEach(FontStore.chineseSystemFonts, id: \.postScript) { f in
+                        Text(f.family).tag(f.postScript)
+                    }
+                    ForEach(FontStore.shared.importedFonts) { f in
+                        Text(f.name).tag(f.postScriptName)
+                    }
+                }
+            }
+
             Section("底栏") {
                 Toggle("显示「我的」标签", isOn: $settings.showProfileTab)
             }
