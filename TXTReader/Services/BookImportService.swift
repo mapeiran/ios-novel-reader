@@ -55,6 +55,59 @@ final class BookImportService {
         return (book, chapters)
     }
 
+
+    func importFile(from url: URL) async throws -> (Book, [Chapter]) {
+        if url.pathExtension.lowercased() == "epub" {
+            return try await importEPUB(from: url)
+        }
+        return try await importTXT(from: url)
+    }
+
+    func importEPUB(from url: URL) async throws -> (Book, [Chapter]) {
+        let storage = self.storage
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.importEPUBSync(from: url, storage: storage)
+        }.value
+    }
+
+    static func importEPUBSync(from url: URL, storage: Storage) throws -> (Book, [Chapter]) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+
+        let data = try Data(contentsOf: url)
+        let epub = try EpubParser.parse(data: data)
+
+        let id = UUID()
+        let dest = storage.bookFileURL(for: id)
+
+        var fullText = ""
+        var chapters: [Chapter] = []
+        for (i, ch) in epub.chapters.enumerated() {
+            let body = ch.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if body.isEmpty { continue }
+            let cleanTitle = ch.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = cleanTitle.isEmpty ? "第 \(i + 1) 章" : cleanTitle
+            let chunk = title + "\n" + body
+            let start = (fullText as NSString).length
+            fullText += chunk + "\n"
+            let end = start + (chunk as NSString).length
+            chapters.append(Chapter(index: chapters.count, title: title, start: start, end: end))
+        }
+        guard !chapters.isEmpty else { throw ImportError.empty }
+
+        try fullText.data(using: .utf8)?.write(to: dest, options: .atomic)
+
+        let title = epub.title.isEmpty ? url.deletingPathExtension().lastPathComponent : epub.title
+        var book = Book(title: title, filePath: dest.path)
+        book.author = epub.author
+        book.encoding = "UTF-8"
+        book.fileSize = Int64(fullText.utf8.count)
+        book.totalChars = (fullText as NSString).length
+        book.chapterCount = chapters.count
+        book.coverData = epub.coverData
+        return (book, chapters)
+    }
+
     static func importText(_ text: String, title: String, storage: Storage) throws -> (Book, [Chapter]) {
         let normalized = EncodingDetector.normalize(text)
         guard normalized.contains(where: { !$0.isWhitespace }) else { throw ImportError.empty }

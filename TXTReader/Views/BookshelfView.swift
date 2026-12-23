@@ -67,13 +67,13 @@ struct BookshelfView: View {
                             ForEach(ShelfSort.allCases) { Text($0.rawValue).tag($0) }
                         }
                         Divider()
-                        Button { showImporter = true } label: { Label("导入 TXT", systemImage: "plus") }
+                        Button { showImporter = true } label: { Label("导入图书", systemImage: "plus") }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
                 }
             }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.plainText, .text], allowsMultipleSelection: true) { result in
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.plainText, .text, .epub], allowsMultipleSelection: true) { result in
                 handleImport(result)
             }
             .overlay {
@@ -190,8 +190,8 @@ struct BookshelfView: View {
         VStack(spacing: 14) {
             Image(systemName: "books.vertical").font(.system(size: 48)).foregroundColor(.secondary)
             Text("书架为空").font(.headline)
-            Text("点右上角「…」→ 导入 TXT").font(.footnote).foregroundColor(.secondary)
-            Button("导入 TXT") { showImporter = true }.buttonStyle(.borderedProminent)
+            Text("点右上角「…」→ 导入图书（TXT / EPUB）").font(.footnote).foregroundColor(.secondary)
+            Button("导入图书") { showImporter = true }.buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -208,7 +208,7 @@ struct BookshelfView: View {
                 var ok = 0, fail = 0
                 for url in urls {
                     do {
-                        let (book, chapters) = try await service.importTXT(from: url)
+                        let (book, chapters) = try await service.importFile(from: url)
                         await MainActor.run { library.add(book, chapters: chapters) }
                         ok += 1
                     } catch { fail += 1 }
