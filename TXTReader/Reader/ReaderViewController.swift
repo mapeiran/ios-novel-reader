@@ -951,12 +951,26 @@ final class ReaderViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "写笔记…", style: .default) { [weak self] _ in
             self?.promptNote(chapter: chapter, offset: absOffset, length: range.length, quote: quote)
         })
+        alert.addAction(UIAlertAction(title: "翻译", style: .default) { [weak self] _ in
+            self?.translateSelection(quote)
+        })
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         if let pop = alert.popoverPresentationController {
             pop.sourceView = view
             pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
         }
         present(alert, animated: true)
+    }
+
+    private func translateSelection(_ text: String) {
+        if #available(iOS 18.0, *) {
+            let host = UIHostingController(rootView: TranslationSheet(text: text))
+            present(host, animated: true)
+        } else {
+            let alert = UIAlertController(title: "翻译", message: "翻译功能需要 iOS 18 或更高版本", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "好", style: .cancel))
+            present(alert, animated: true)
+        }
     }
 
     private static func sentenceRange(around index: Int, in text: NSString) -> NSRange {
