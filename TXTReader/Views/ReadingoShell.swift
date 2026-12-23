@@ -15,6 +15,7 @@ extension Notification.Name {
     static let readingoSetShelfSort = Notification.Name("readingo.shelf.sort")
     static let readingoImportBooks = Notification.Name("readingo.shelf.import")
     static let readingoOpenFirstBook = Notification.Name("readingo.shelf.openFirst")
+    static let readingoRandomBook = Notification.Name("readingo.shelf.randomBook")
 }
 
 /// Readingo 风格主壳：顶部居中 4 段导航
@@ -147,6 +148,10 @@ struct ReadingoShellView: View {
         Button { NotificationCenter.default.post(name: .readingoImportBooks, object: nil) } label: { Label("导入图书", systemImage: "plus") }
         Button { NotificationCenter.default.post(name: .readingoShelfSelect, object: nil) } label: { Label("选择", systemImage: "checkmark.circle") }
         Button { NotificationCenter.default.post(name: .readingoOpenCategoryManager, object: nil) } label: { Label("分类管理", systemImage: "folder") }
+        Button { NotificationCenter.default.post(name: .readingoRandomBook, object: nil) } label: { Label("随机预览", systemImage: "shuffle") }
+        Button {
+            if let t = AppTheme.all.randomElement() { AppThemeStore.shared.selectedID = t.id }
+        } label: { Label("随机主题", systemImage: "paintbrush") }
         Divider()
         Section("书架样式") {
             ForEach(ShelfLayoutMode.allCases) { m in

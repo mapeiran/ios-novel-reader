@@ -199,6 +199,9 @@ struct BookshelfView: View {
             .onReceive(NotificationCenter.default.publisher(for: .readingoOpenFirstBook)) { _ in
                 if let b = displayedBooks.first { readingBook = b }
             }
+            .onReceive(NotificationCenter.default.publisher(for: .readingoRandomBook)) { _ in
+                if let b = displayedBooks.randomElement() { readingBook = b }
+            }
             .sheet(isPresented: $showCategoryManager) { CategoryManagementView().environmentObject(library) }
             .safeAreaInset(edge: .bottom) {
                 if selectionMode { selectionBar }
