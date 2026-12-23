@@ -69,6 +69,8 @@ final class ReaderViewController: UIViewController {
     private let sessionLabel = UILabel()
     private let remainingLabel = UILabel()
     private let progressSlider = UISlider()
+    private let chapterBottomButton = UIButton(type: .system)
+    private let themeButton = UIButton(type: .system)
     private var sessionStart = Date()
     private var elapsedTimer: Timer?
 
@@ -288,6 +290,12 @@ final class ReaderViewController: UIViewController {
         progressSlider.addTarget(self, action: #selector(progressSliderChanged(_:)), for: .touchUpInside)
         progressSlider.addTarget(self, action: #selector(progressSliderChanged(_:)), for: .touchUpOutside)
         bottomBar.addSubview(progressSlider)
+        chapterBottomButton.setImage(UIImage(systemName: "list.bullet"), for: .normal)
+        chapterBottomButton.addTarget(self, action: #selector(showChapters), for: .touchUpInside)
+        bottomBar.addSubview(chapterBottomButton)
+        themeButton.setImage(UIImage(systemName: "lightbulb"), for: .normal)
+        themeButton.addTarget(self, action: #selector(showThemeQuick), for: .touchUpInside)
+        bottomBar.addSubview(themeButton)
 
         for (button, symbol, action) in [
             (chapterButton, "list.bullet", #selector(showChapters)),
@@ -341,7 +349,9 @@ final class ReaderViewController: UIViewController {
         }
         settingsButton.frame = CGRect(x: view.bounds.width - bw, y: extra, width: bw, height: h)
         autoButton.frame = CGRect(x: view.bounds.width - bw * 2, y: extra, width: bw, height: h)
-        pageLabel.frame = CGRect(x: 16, y: extra, width: max(0, view.bounds.width - bw * 2 - 24), height: h)
+        themeButton.frame = CGRect(x: view.bounds.width - bw * 3, y: extra, width: bw, height: h)
+        chapterBottomButton.frame = CGRect(x: view.bounds.width - bw * 4, y: extra, width: bw, height: h)
+        pageLabel.frame = CGRect(x: 16, y: extra, width: max(0, view.bounds.width - bw * 4 - 24), height: h)
     }
 
     private func applyTheme() {
@@ -353,7 +363,7 @@ final class ReaderViewController: UIViewController {
         pageContainer.backgroundColor = .clear
         titleLabel.textColor = fg.withAlphaComponent(0.7)
         pageLabel.textColor = fg.withAlphaComponent(0.7)
-        for b in [backButton, chapterButton, bookmarkButton, speakButton, autoButton, searchButton, settingsButton] {
+        for b in [backButton, chapterButton, bookmarkButton, speakButton, autoButton, searchButton, settingsButton, chapterBottomButton, themeButton] {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
@@ -514,6 +524,18 @@ final class ReaderViewController: UIViewController {
         } else {
             remainingLabel.text = "读完剩余：-- 秒"
         }
+    }
+
+    @objc private func showThemeQuick() {
+        let alert = UIAlertController(title: "阅读主题", message: nil, preferredStyle: .actionSheet)
+        for t in ReaderThemeStore.shared.all.prefix(8) {
+            alert.addAction(UIAlertAction(title: t.title + (settings.themeKey == t.key ? " ✓" : ""), style: .default) { [weak self] _ in
+                self?.settings.themeKey = t.key
+            })
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        if let pop = alert.popoverPresentationController { pop.sourceView = themeButton; pop.sourceRect = themeButton.bounds }
+        present(alert, animated: true)
     }
 
     @objc private func progressSliderChanged(_ sender: UISlider) {
