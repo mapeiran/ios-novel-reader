@@ -760,6 +760,7 @@ struct BookshelfView: View {
             Task {
                 let service = BookImportService(storage: library.storage)
                 var ok = 0, fail = 0
+                var lastImported: Book? = nil
                 for url in urls {
                     if url.pathExtension.lowercased() == "zip" {
                         do {
@@ -780,13 +781,21 @@ struct BookshelfView: View {
                     }
                     do {
                         let (book, chapters) = try await service.importFile(from: url)
-                        await MainActor.run { library.add(book, chapters: chapters) }
+                        if settings.importNoDuplicate && library.books.contains(where: { $0.title == book.title }) {
+                            fail += 1
+                            continue
+                        }
+                        await MainActor.run {
+                            library.add(book, chapters: chapters)
+                            lastImported = book
+                        }
                         ok += 1
                     } catch { fail += 1 }
                 }
                 await MainActor.run {
                     importing = false
                     if fail > 0 { message = "成功 \(ok) 本，失败 \(fail) 本" }
+                    if settings.importOpenAfter, let b = lastImported { readingBook = b }
                 }
             }
         }

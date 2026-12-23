@@ -23,7 +23,7 @@ struct AdvancedSettingsView: View {
                 NavigationLink { InteractionSettingsView() } label: { Label("交互设置", systemImage: "hand.tap") }
             }
             Section("功能设置") {
-                NavigationLink { SettingsView() } label: { Label("导入设置", systemImage: "square.and.arrow.down") }
+                NavigationLink { ImportSettingsView() } label: { Label("导入设置", systemImage: "square.and.arrow.down") }
                 NavigationLink { SettingsView() } label: { Label("解压设置", systemImage: "archivebox") }
             }
         }
@@ -129,6 +129,23 @@ struct FunctionSettingsView: View {
             }
         }
         .navigationTitle("功能设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 导入设置
+struct ImportSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("导入") {
+                Toggle("导入文件时显示分类", isOn: $settings.importShowCategory)
+                Toggle("导入后立即打开文件", isOn: $settings.importOpenAfter)
+                Toggle("禁止导入同名文件", isOn: $settings.importNoDuplicate)
+            }
+        }
+        .navigationTitle("导入设置")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
