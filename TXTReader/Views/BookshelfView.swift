@@ -696,13 +696,53 @@ struct BookshelfView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "books.vertical").font(.system(size: 48)).foregroundColor(.secondary)
-            Text("书架为空").font(.headline)
-            Text("点右上角「…」→ 导入图书（TXT / EPUB）").font(.footnote).foregroundColor(.secondary)
-            Button("导入图书") { showImporter = true }.buttonStyle(.borderedProminent)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("书架上没有文件")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(palette.textPrimary)
+                Text("您可以使用下面的方法导入文件到书架")
+                    .font(.system(size: 14))
+                    .foregroundColor(palette.textSecondary)
+
+                emptyImportCard(title: "iCloud 导入",
+                                subtitle: "从系统文件应用导入其它应用共享的文件",
+                                button: "选择文件") { showImporter = true }
+                emptyImportCard(title: "其他应用分享",
+                                subtitle: "您可以在其它应用中，点击文件，然后点击分享，在弹出的菜单中选择 TXT阅读器",
+                                button: nil, action: nil)
+                emptyImportCard(title: "USB 数据线上传",
+                                subtitle: "你可以通过 USB 数据线，使用 iTunes 或者其它可以管理 iPhone 手机的工具，将文件同步到 TXT阅读器应用目录下",
+                                button: nil, action: nil)
+
+                Text("小贴士：本应用为离线工具，不提供任何在线资源，搜索功能仅搜索你自己导入的文件")
+                    .font(.caption2)
+                    .foregroundColor(palette.textSecondary)
+                    .padding(.top, 2)
+            }
+            .padding(16)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func emptyImportCard(title: String, subtitle: String, button: String?, action: (() -> Void)?) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.system(size: 17, weight: .semibold)).foregroundColor(palette.textPrimary)
+            Text(subtitle).font(.system(size: 12)).foregroundColor(palette.textSecondary)
+            if let button, let action {
+                Button(action: action) {
+                    Text(button)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(palette.brand, in: RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func handleImport(_ result: Result<[URL], Error>) {
