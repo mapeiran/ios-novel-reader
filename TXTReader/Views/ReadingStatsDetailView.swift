@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 阅读统计详情：月度日历 / 月度汇总 / 阅读速度
 struct ReadingStatsDetailView: View {
+    @Environment(\.appPalette) private var palette
     @ObservedObject var store = ReadingStatsStore.shared
     @State private var month = Date()
 
@@ -54,6 +55,8 @@ struct ReadingStatsDetailView: View {
                 statRow("阅读书籍", "\(store.bookCount) 本")
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("阅读统计")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -10,6 +10,7 @@ struct ReaderSearchResult: Identifiable {
 
 /// 书内搜索：全文查找 + 结果片段 → 点击跳转到对应字符偏移
 struct ReaderSearchView: View {
+    @Environment(\.appPalette) private var palette
     let text: String
     let chapters: [Chapter]
     let onSelect: (Int) -> Void
@@ -53,7 +54,9 @@ struct ReaderSearchView: View {
                     Text("没有找到「\(query)」").foregroundColor(.secondary).padding()
                 }
             }
-            .navigationTitle("书内搜索")
+            .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("书内搜索")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

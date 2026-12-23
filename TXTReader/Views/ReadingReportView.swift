@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 年度阅读报告 + 阅读轨迹
 struct ReadingReportView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     @ObservedObject var store = ReadingStatsStore.shared
     @State private var year = Calendar.current.component(.year, from: Date())
@@ -80,6 +81,8 @@ struct ReadingReportView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("年度阅读报告")
         .navigationBarTitleDisplayMode(.inline)
     }

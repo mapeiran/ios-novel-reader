@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 /// 字体管理：系统字体选择 + 导入字体（.ttf/.otf）
 struct FontSettingsView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var settings: ReaderSettings
     @ObservedObject var store = FontStore.shared
     @State private var showImporter = false
@@ -50,6 +51,8 @@ struct FontSettingsView: View {
                 Button("导入字体（.ttf / .otf）") { showImporter = true }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("字体管理")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: allowedTypes, allowsMultipleSelection: false) { result in

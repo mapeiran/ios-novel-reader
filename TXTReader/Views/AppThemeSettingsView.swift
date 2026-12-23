@@ -57,6 +57,7 @@ final class AppThemeStore: ObservableObject {
 
 /// 外观主题选择页
 struct AppThemeSettingsView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var settings: ReaderSettings
     @ObservedObject var store = AppThemeStore.shared
     @ObservedObject private var header = ShelfHeaderStore.shared
@@ -154,6 +155,8 @@ struct AppThemeSettingsView: View {
                     .foregroundColor(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("外观主题")
         .navigationBarTitleDisplayMode(.inline)
     }

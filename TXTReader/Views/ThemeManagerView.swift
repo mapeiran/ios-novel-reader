@@ -16,6 +16,7 @@ struct ThemeDocument: FileDocument {
 
 /// 阅读主题管理：导入/导出 reader_themes JSON、删除自定义主题
 struct ThemeManagerView: View {
+    @Environment(\.appPalette) private var palette
     @EnvironmentObject var settings: ReaderSettings
     @ObservedObject var store = ReaderThemeStore.shared
     @State private var showImporter = false
@@ -47,6 +48,8 @@ struct ThemeManagerView: View {
                     .font(.caption).foregroundColor(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle("主题管理")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 阅读器内的「书签与笔记」面板
 struct ReaderMarksView: View {
+    @Environment(\.appPalette) private var palette
     let book: Book
     let currentChapter: Int
     let currentOffset: Int
@@ -33,7 +34,9 @@ struct ReaderMarksView: View {
 
                 if tab == 0 { bookmarkTab } else { noteTab }
             }
-            .navigationTitle("书签与笔记")
+            .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("书签与笔记")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

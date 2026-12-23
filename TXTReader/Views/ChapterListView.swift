@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 目录
 struct ChapterListView: View {
+    @Environment(\.appPalette) private var palette
     let chapters: [Chapter]
     let currentIndex: Int
     let onSelect: (Int) -> Void
@@ -32,7 +33,9 @@ struct ChapterListView: View {
                 .foregroundColor(chapter.index == currentIndex ? .accentColor : .primary)
             }
             .searchable(text: $search, prompt: "搜索章节")
-            .navigationTitle("目录（\(chapters.count)）")
+            .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("目录（\(chapters.count)）")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
