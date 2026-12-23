@@ -57,6 +57,11 @@ final class ReaderViewController: UIViewController {
     private let bookmarkButton = UIButton(type: .system)
     private let speakButton = UIButton(type: .system)
     private let settingsButton = UIButton(type: .system)
+    private let autoButton = UIButton(type: .system)
+
+    private var autoReadTimer: Timer?
+    private var isAutoReading = false
+    private var volumeObserver: VolumeKeyObserver?
 
     private var pageViewController: UIPageViewController?
     private var frontView: ReaderPageView?
@@ -114,11 +119,15 @@ final class ReaderViewController: UIViewController {
         stats.beginSession()
         stats.noteOpened(viewModel.book.id)
         UIApplication.shared.isIdleTimerDisabled = settings.keepScreenOn
+        refreshVolumeObserver()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         stopSpeech()
+        stopAutoRead()
+        volumeObserver?.detach()
+        volumeObserver = nil
         saveProgress()
         stats.endSession()
         UIApplication.shared.isIdleTimerDisabled = false
@@ -179,6 +188,7 @@ final class ReaderViewController: UIViewController {
             (chapterButton, "目录", #selector(showChapters)),
             (bookmarkButton, "书签", #selector(toggleBookmark)),
             (speakButton, "朗读", #selector(toggleSpeech)),
+            (autoButton, "自动", #selector(toggleAutoRead)),
             (settingsButton, "设置", #selector(showSettings))
         ] {
             button.setTitle(title, for: .normal)
@@ -205,13 +215,14 @@ final class ReaderViewController: UIViewController {
         backButton.frame = CGRect(x: 4, y: top, width: 70, height: h)
         titleLabel.frame = CGRect(x: 78, y: top, width: max(0, view.bounds.width - 88), height: h)
 
-        let bw: CGFloat = 46
+        let bw: CGFloat = 40
         let by = view.bounds.height - bottom - h
         settingsButton.frame = CGRect(x: view.bounds.width - bw, y: by, width: bw, height: h)
-        speakButton.frame = CGRect(x: view.bounds.width - bw * 2, y: by, width: bw, height: h)
-        bookmarkButton.frame = CGRect(x: view.bounds.width - bw * 3, y: by, width: bw, height: h)
-        chapterButton.frame = CGRect(x: view.bounds.width - bw * 4, y: by, width: bw, height: h)
-        pageLabel.frame = CGRect(x: 16, y: by, width: max(0, view.bounds.width - bw * 4 - 24), height: h)
+        autoButton.frame = CGRect(x: view.bounds.width - bw * 2, y: by, width: bw, height: h)
+        speakButton.frame = CGRect(x: view.bounds.width - bw * 3, y: by, width: bw, height: h)
+        bookmarkButton.frame = CGRect(x: view.bounds.width - bw * 4, y: by, width: bw, height: h)
+        chapterButton.frame = CGRect(x: view.bounds.width - bw * 5, y: by, width: bw, height: h)
+        pageLabel.frame = CGRect(x: 16, y: by, width: max(0, view.bounds.width - bw * 5 - 24), height: h)
     }
 
     private func applyTheme() {
@@ -223,7 +234,7 @@ final class ReaderViewController: UIViewController {
         pageContainer.backgroundColor = .clear
         titleLabel.textColor = fg.withAlphaComponent(0.7)
         pageLabel.textColor = fg.withAlphaComponent(0.7)
-        for b in [backButton, chapterButton, bookmarkButton, speakButton, settingsButton] {
+        for b in [backButton, chapterButton, bookmarkButton, speakButton, autoButton, settingsButton] {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
@@ -258,6 +269,7 @@ final class ReaderViewController: UIViewController {
         restorePosition(anchor: anchor)
         applyTheme()
         rebuild()
+        refreshVolumeObserver()
     }
 
     // MARK: - 进度
@@ -627,12 +639,66 @@ final class ReaderViewController: UIViewController {
         }
         let point = gesture.location(in: view)
         let width = view.bounds.width
+        stopAutoRead()
         if point.x < width / 3 {
             goPrevious()
         } else if point.x > width / 3 * 2 {
             goNext()
         } else {
             toggleControls()
+        }
+    }
+
+    // MARK: - 自动阅读
+
+    private var hasNextPage: Bool {
+        let pages = viewModel.buildPages(forChapter: currentChapter)
+        return currentPage + 1 < pages.count || currentChapter + 1 < viewModel.chapters.count
+    }
+
+    @objc private func toggleAutoRead() {
+        if isAutoReading { stopAutoRead() } else { startAutoRead() }
+    }
+
+    private func startAutoRead() {
+        guard hasNextPage else { return }
+        isAutoReading = true
+        autoButton.setTitle("暂停", for: .normal)
+        scheduleAutoReadTimer()
+    }
+
+    private func stopAutoRead() {
+        isAutoReading = false
+        autoReadTimer?.invalidate()
+        autoReadTimer = nil
+        autoButton.setTitle("自动", for: .normal)
+    }
+
+    private func scheduleAutoReadTimer() {
+        autoReadTimer?.invalidate()
+        let interval = max(3, settings.autoReadInterval)
+        autoReadTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            guard let self, self.isAutoReading else { return }
+            guard self.hasNextPage else { self.stopAutoRead(); return }
+            self.goNext()
+            self.scheduleAutoReadTimer()
+        }
+    }
+
+    // MARK: - 音量键翻页
+
+    private func refreshVolumeObserver() {
+        if settings.volumeKeyTurn {
+            if volumeObserver == nil {
+                let observer = VolumeKeyObserver()
+                observer.onVolumeUp = { [weak self] in self?.goNext() }
+                observer.onVolumeDown = { [weak self] in self?.goPrevious() }
+                observer.attach(to: view)
+                volumeObserver = observer
+            }
+        } else {
+            volumeObserver?.detach()
+            volumeObserver = nil
         }
     }
 

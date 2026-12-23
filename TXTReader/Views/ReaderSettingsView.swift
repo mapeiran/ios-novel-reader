@@ -44,6 +44,7 @@ struct ReaderSettingsContent: View {
                     ForEach(PageTurnStyle.allCases) { Text($0.rawValue).tag($0) }
                 }
                 Toggle("点击翻页", isOn: $settings.tapToTurn)
+                Toggle("音量键翻页", isOn: $settings.volumeKeyTurn)
             }
 
             Section("其他") {

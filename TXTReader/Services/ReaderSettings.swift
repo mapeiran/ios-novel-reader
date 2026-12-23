@@ -28,6 +28,7 @@ final class ReaderSettings: ObservableObject {
     @Published var keepScreenOn: Bool { didSet { defaults.set(keepScreenOn, forKey: "reader.keepScreenOn") } }
     @Published var simplifiedChinese: Bool { didSet { defaults.set(simplifiedChinese, forKey: "reader.simplifiedChinese") } }
     @Published var tapToTurn: Bool { didSet { defaults.set(tapToTurn, forKey: "reader.tapToTurn") } }
+    @Published var volumeKeyTurn: Bool { didSet { defaults.set(volumeKeyTurn, forKey: "reader.volumeKeyTurn") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -45,6 +46,7 @@ final class ReaderSettings: ObservableObject {
         keepScreenOn = d.object(forKey: "reader.keepScreenOn") != nil ? d.bool(forKey: "reader.keepScreenOn") : true
         simplifiedChinese = d.object(forKey: "reader.simplifiedChinese") != nil ? d.bool(forKey: "reader.simplifiedChinese") : true
         tapToTurn = d.object(forKey: "reader.tapToTurn") != nil ? d.bool(forKey: "reader.tapToTurn") : true
+        volumeKeyTurn = d.bool(forKey: "reader.volumeKeyTurn")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 
