@@ -12,6 +12,8 @@ struct BookDetailView: View {
     @State private var conversionMessage: String?
     @State private var showClearConfirm = false
     @ObservedObject private var statsStore = ReadingStatsStore.shared
+    @State private var coverCandidates: [CoverCandidate] = []
+    @State private var showCoverMatch = false
     let onRead: (Book) -> Void
 
     init(book: Book, onRead: @escaping (Book) -> Void = { _ in }) {
@@ -59,6 +61,7 @@ struct BookDetailView: View {
                     HStack(spacing: 12) {
                         BookCoverView(book: book, width: 50, height: 66)
                         PhotosPicker(selection: $coverItem, matching: .images) { Text("选择自定义封面") }
+                        Button("在线匹配封面") { matchCoverOnline() }
                         if book.coverData != nil {
                             Button("移除封面", role: .destructive) {
                                 book.coverData = nil
@@ -149,6 +152,11 @@ struct BookDetailView: View {
             .background(palette.background.ignoresSafeArea())
             .navigationTitle("书籍详情")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showCoverMatch) {
+                CoverMatchView(candidates: coverCandidates) { url in
+                    downloadCover(url)
+                }
+            }
             .alert("提示", isPresented: Binding(get: { conversionMessage != nil },
                                                set: { if !$0 { conversionMessage = nil } })) {
                 Button("好", role: .cancel) { conversionMessage = nil }
@@ -181,6 +189,50 @@ struct BookDetailView: View {
         s += "\n\(book.chapterCount) 章 · \(book.totalChars) 字 · 阅读进度 \(Int(book.progress * 100))%"
         if let r = book.review, !r.isEmpty { s += "\n我的书评：\(r)" }
         return s
+    }
+
+    private func matchCoverOnline() {
+        let q = book.title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        guard let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=intitle:\(q)&maxResults=8") else { return }
+        Task {
+            do {
+                let (data, _) = try await URLSession.shared.data(from: url)
+                let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+                let items = obj?["items"] as? [[String: Any]] ?? []
+                var out: [CoverCandidate] = []
+                for it in items {
+                    guard let vi = it["volumeInfo"] as? [String: Any],
+                          let links = vi["imageLinks"] as? [String: Any],
+                          let thumb = links["thumbnail"] as? String else { continue }
+                    let u = thumb.replacingOccurrences(of: "http://", with: "https://")
+                    out.append(CoverCandidate(title: vi["title"] as? String ?? book.title, url: u))
+                }
+                await MainActor.run {
+                    if out.isEmpty { conversionMessage = "没找到候选封面" }
+                    else { coverCandidates = out; showCoverMatch = true }
+                }
+            } catch {
+                await MainActor.run { conversionMessage = "在线匹配失败：\(error.localizedDescription)" }
+            }
+        }
+    }
+
+    private func downloadCover(_ urlString: String) {
+        guard let url = URL(string: urlString) else { return }
+        Task {
+            do {
+                let (data, _) = try await URLSession.shared.data(from: url)
+                if UIImage(data: data) != nil {
+                    await MainActor.run {
+                        book.coverData = data
+                        library.update(book)
+                        conversionMessage = "封面已更新"
+                    }
+                }
+            } catch {
+                await MainActor.run { conversionMessage = "下载封面失败：\(error.localizedDescription)" }
+            }
+        }
     }
 
     private func convertToEpub() {

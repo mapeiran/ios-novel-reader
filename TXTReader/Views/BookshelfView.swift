@@ -9,6 +9,14 @@ enum ShelfSort: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum ShelfLayoutMode: String, CaseIterable, Identifiable {
+    case grid = "网格"
+    case list = "列表"
+    case waterfall = "瀑布流"
+    case large = "大列表"
+    var id: String { rawValue }
+}
+
 struct BookshelfView: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var settings: ReaderSettings
@@ -20,7 +28,7 @@ struct BookshelfView: View {
     @State private var showImporter = false
     @State private var importing = false
     @State private var message: String?
-    @State private var gridLayout = true
+    @AppStorage("shelfLayout") private var layout: ShelfLayoutMode = .grid
     @State private var detailBook: Book?
     @State private var tagFilter: String?
     @State private var folderFilter: String?
@@ -114,10 +122,13 @@ struct BookshelfView: View {
                 Group {
                     if library.books.isEmpty {
                         emptyState
-                    } else if gridLayout {
-                        grid
                     } else {
-                        list
+                        switch layout {
+                        case .grid: grid
+                        case .list: list
+                        case .waterfall: waterfall
+                        case .large: largeList
+                        }
                     }
                 }
             }
@@ -130,8 +141,12 @@ struct BookshelfView: View {
                         selectionMode.toggle()
                         if !selectionMode { selectedIDs.removeAll() }
                     }
-                    Button { gridLayout.toggle() } label: {
-                        Image(systemName: gridLayout ? "list.bullet" : "square.grid.2x2")
+                    Menu {
+                        ForEach(ShelfLayoutMode.allCases) { mode in
+                            Button(mode.rawValue) { layout = mode }
+                        }
+                    } label: {
+                        Image(systemName: "square.grid.2x2")
                     }
                     Menu {
                         Picker("排序", selection: $sort) {
@@ -430,6 +445,85 @@ struct BookshelfView: View {
                     }
                     listCell(book)
                 }
+            }
+            .buttonStyle(.plain)
+            .contextMenu { contextMenu(book) }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(palette.background)
+    }
+
+    private var waterfall: some View {
+        let books = displayedBooks
+        let half = (books.count + 1) / 2
+        let left = Array(books.prefix(half))
+        let right = Array(books.dropFirst(half))
+        return ScrollView {
+            HStack(alignment: .top, spacing: 12) {
+                LazyVStack(spacing: 14) {
+                    ForEach(left) { book in waterfallCell(book) }
+                }
+                LazyVStack(spacing: 14) {
+                    ForEach(right) { book in waterfallCell(book) }
+                }
+            }
+            .padding(14)
+        }
+        .background(palette.background)
+    }
+
+    private func waterfallCell(_ book: Book) -> some View {
+        let w = max(110, (UIScreen.main.bounds.width - 42) / 2)
+        let h = 150 + CGFloat(abs(book.id.uuidString.hashValue % 70))
+        return Button {
+            if selectionMode { toggleSelection(book) } else { readingBook = book }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                BookCoverView(book: book, width: w, height: h)
+                    .shadow(color: .black.opacity(0.18), radius: 5, x: 0, y: 3)
+                Text(book.title).font(.subheadline).lineLimit(1).foregroundColor(palette.textPrimary)
+                Text("\(Int(book.progress * 100))% · \(book.chapterCount) 章")
+                    .font(.caption2).foregroundColor(palette.textTertiary)
+            }
+            .padding(10)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.divider.opacity(0.7), lineWidth: 0.5))
+            .overlay(alignment: .topTrailing) {
+                if selectionMode {
+                    Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                        .font(.title2)
+                        .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
+                        .padding(6)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu { contextMenu(book) }
+    }
+
+    private var largeList: some View {
+        List(displayedBooks) { book in
+            Button {
+                if selectionMode { toggleSelection(book) } else { readingBook = book }
+            } label: {
+                HStack(spacing: 14) {
+                    if selectionMode {
+                        Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
+                    }
+                    BookCoverView(book: book, width: 70, height: 96)
+                        .shadow(color: .black.opacity(0.15), radius: 4, x: 0, y: 2)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(book.title).font(.title3.weight(.semibold)).lineLimit(2).foregroundColor(palette.textPrimary)
+                        Text("\(book.chapterCount) 章 · \(Int(book.progress * 100))%")
+                            .font(.footnote).foregroundColor(palette.textSecondary)
+                        if let last = book.lastReadAt {
+                            Text(last, style: .date).font(.caption2).foregroundColor(palette.textTertiary)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
             }
             .buttonStyle(.plain)
             .contextMenu { contextMenu(book) }
