@@ -35,6 +35,7 @@ struct BookshelfView: View {
     @State private var importing = false
     @State private var message: String?
     @AppStorage("shelfLayout") private var layout: ShelfLayoutMode = .grid
+    @AppStorage("shelfShowCategories") private var showCategoryChips = false
     @State private var detailBook: Book?
     @State private var tagFilter: String?
     @State private var categoryFilter: ShelfCategoryFilter = .all
@@ -142,6 +143,7 @@ struct BookshelfView: View {
                         .clipped()
                 }
                 shelfFilterRow
+                if showCategoryChips { categoryChips }
                 shelfTitle
                 Group {
                     if library.books.isEmpty {

@@ -148,6 +148,10 @@ struct ReadingoShellView: View {
         Button { NotificationCenter.default.post(name: .readingoImportBooks, object: nil) } label: { Label("导入图书", systemImage: "plus") }
         Button { NotificationCenter.default.post(name: .readingoShelfSelect, object: nil) } label: { Label("选择", systemImage: "checkmark.circle") }
         Button { NotificationCenter.default.post(name: .readingoOpenCategoryManager, object: nil) } label: { Label("分类管理", systemImage: "folder") }
+        Button {
+            let k = "shelfShowCategories"
+            UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: k), forKey: k)
+        } label: { Label(UserDefaults.standard.bool(forKey: "shelfShowCategories") ? "书架上显示分类 ✓" : "书架上显示分类", systemImage: "folder.badge.plus") }
         Button { NotificationCenter.default.post(name: .readingoRandomBook, object: nil) } label: { Label("随机预览", systemImage: "shuffle") }
         Button {
             if let t = AppTheme.all.randomElement() { AppThemeStore.shared.selectedID = t.id }
