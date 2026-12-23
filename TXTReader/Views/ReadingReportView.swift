@@ -65,6 +65,10 @@ struct ReadingReportView: View {
                 monthlyBars
             }
 
+            Section {
+                ShareLink("分享年度阅读报告", item: reportShareText)
+            }
+
             Section("阅读轨迹（\(sessions.count) 条）") {
                 if sessions.isEmpty {
                     Text("暂无阅读记录").foregroundColor(.secondary)
@@ -85,6 +89,11 @@ struct ReadingReportView: View {
         .background(palette.background.ignoresSafeArea())
         .navigationTitle("年度阅读报告")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var reportShareText: String {
+        let finished = library.books.filter { $0.status == .finished }.count
+        return "\(String(year)) 年度阅读报告：阅读 \(formatDuration(totalSeconds))，\(daysRead) 天，翻页 \(totalPages) 次，读完 \(finished) 本。"
     }
 
     private var monthlyBars: some View {

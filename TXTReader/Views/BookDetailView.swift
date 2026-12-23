@@ -111,6 +111,11 @@ struct BookDetailView: View {
                     if let last = book.lastReadAt { row("最近阅读", dateText(last)) }
                 }
 
+                Section("分享") {
+                    ShareLink("分享书籍信息", item: shareText)
+                    ShareLink("分享书籍文件", item: URL(fileURLWithPath: book.filePath))
+                }
+
                 Section("转换") {
                     Button("转换为 EPUB（新建书籍）") { convertToEpub() }
                     NavigationLink("手动分章") { ManualChapterView(book: book) }
@@ -145,6 +150,14 @@ struct BookDetailView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
             }
         }
+    }
+
+    private var shareText: String {
+        var s = "《\(book.title)》"
+        if let a = book.author, !a.isEmpty { s += " 作者：\(a)" }
+        s += "\n\(book.chapterCount) 章 · \(book.totalChars) 字 · 阅读进度 \(Int(book.progress * 100))%"
+        if let r = book.review, !r.isEmpty { s += "\n我的书评：\(r)" }
+        return s
     }
 
     private func convertToEpub() {

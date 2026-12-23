@@ -45,6 +45,7 @@ final class ReaderSettings: ObservableObject {
     @Published var showProfileTab: Bool { didSet { defaults.set(showProfileTab, forKey: "reader.showProfileTab") } }
     @Published var autoNightTheme: Bool { didSet { defaults.set(autoNightTheme, forKey: "reader.autoNightTheme") } }
     @Published var nightThemeKey: String { didSet { defaults.set(nightThemeKey, forKey: "reader.nightThemeKey") } }
+    @Published var autoOpenLastRead: Bool { didSet { defaults.set(autoOpenLastRead, forKey: "reader.autoOpenLastRead") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -72,6 +73,7 @@ final class ReaderSettings: ObservableObject {
         showProfileTab = d.object(forKey: "reader.showProfileTab") != nil ? d.bool(forKey: "reader.showProfileTab") : true
         autoNightTheme = d.bool(forKey: "reader.autoNightTheme")
         nightThemeKey = d.string(forKey: "reader.nightThemeKey") ?? "night2"
+        autoOpenLastRead = d.bool(forKey: "reader.autoOpenLastRead")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 

@@ -33,6 +33,7 @@ struct BookshelfView: View {
     @State private var batchFind = ""
     @State private var batchReplace = ""
     @State private var showScriptDialog = false
+    @State private var didAutoOpen = false
     @ObservedObject private var header = ShelfHeaderStore.shared
     @ObservedObject private var statsStore = ReadingStatsStore.shared
 
@@ -164,6 +165,7 @@ struct BookshelfView: View {
                 }
                 .environmentObject(library)
             }
+            .onAppear { autoOpenLastReadIfNeeded() }
             .safeAreaInset(edge: .bottom) {
                 if selectionMode { selectionBar }
             }
@@ -191,6 +193,16 @@ struct BookshelfView: View {
             } message: {
                 Text("将转换选中的 \(selectedIDs.count) 本书全文，并重新分章")
             }
+        }
+    }
+
+    private func autoOpenLastReadIfNeeded() {
+        guard settings.autoOpenLastRead, !didAutoOpen else { return }
+        didAutoOpen = true
+        guard readingBook == nil else { return }
+        if let last = library.books.filter({ $0.lastReadAt != nil })
+            .max(by: { ($0.lastReadAt ?? .distantPast) < ($1.lastReadAt ?? .distantPast) }) {
+            readingBook = last
         }
     }
 

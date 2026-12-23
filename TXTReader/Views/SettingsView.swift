@@ -17,6 +17,7 @@ struct BackupDocument: FileDocument {
 struct SettingsView: View {
     @EnvironmentObject var settings: ReaderSettings
     @EnvironmentObject var library: LibraryStore
+    @ObservedObject private var appLock = AppLockManager.shared
     @Environment(\.appPalette) private var palette
 
     @State private var backupDocument: BackupDocument?
@@ -32,6 +33,10 @@ struct SettingsView: View {
                         ReaderSettingsContent().navigationTitle("阅读设置")
                     }
                     NavigationLink("外观主题") { AppThemeSettingsView() }
+                    Toggle("启动时自动打开上次阅读", isOn: $settings.autoOpenLastRead)
+                }
+                Section("隐私") {
+                    Toggle("启动时锁定（Face ID / 密码）", isOn: $appLock.enabled)
                 }
                 Section("iCloud") {
                     NavigationLink("iCloud Drive") { ICloudView() }
