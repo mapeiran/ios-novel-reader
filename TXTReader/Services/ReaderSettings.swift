@@ -28,6 +28,13 @@ enum ReaderTextAlignment: String, CaseIterable, Identifiable {
     }
 }
 
+enum SpeechPlaybackMode: String, CaseIterable, Identifiable {
+    case sequential = "顺序播放"
+    case repeatPage = "单页循环"
+
+    var id: String { rawValue }
+}
+
 enum PageTurnStyle: String, CaseIterable, Identifiable {
     case curl = "仿真翻页"
     case slide = "平移翻页"
@@ -71,6 +78,7 @@ final class ReaderSettings: ObservableObject {
     @Published var speechAutoContinue: Bool { didSet { defaults.set(speechAutoContinue, forKey: "reader.speechAutoContinue") } }
     @Published var autoScreenOffMinutes: Double { didSet { defaults.set(autoScreenOffMinutes, forKey: "reader.autoScreenOffMinutes") } }
     @Published var speechTimerMinutes: Double { didSet { defaults.set(speechTimerMinutes, forKey: "reader.speechTimerMinutes") } }
+    @Published var speechPlaybackMode: SpeechPlaybackMode { didSet { defaults.set(speechPlaybackMode.rawValue, forKey: "reader.speechPlaybackMode") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -106,6 +114,7 @@ final class ReaderSettings: ObservableObject {
         speechAutoContinue = d.object(forKey: "reader.speechAutoContinue") != nil ? d.bool(forKey: "reader.speechAutoContinue") : true
         autoScreenOffMinutes = d.double(forKey: "reader.autoScreenOffMinutes")
         speechTimerMinutes = d.double(forKey: "reader.speechTimerMinutes")
+        speechPlaybackMode = SpeechPlaybackMode(rawValue: d.string(forKey: "reader.speechPlaybackMode") ?? "") ?? .sequential
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 

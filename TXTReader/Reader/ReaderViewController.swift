@@ -1187,6 +1187,10 @@ final class ReaderViewController: UIViewController {
     private func advanceForSpeech() {
         guard speechActive else { return }
         guard settings.speechAutoContinue else { stopSpeech(); return }
+        if settings.speechPlaybackMode == .repeatPage {
+            speakCurrentPage()
+            return
+        }
         let pages = viewModel.buildPages(forChapter: currentChapter)
         let hasNext = currentPage + 1 < pages.count || currentChapter + 1 < viewModel.chapters.count
         guard hasNext else { stopSpeech(); return }

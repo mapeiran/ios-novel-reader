@@ -105,6 +105,9 @@ struct ReaderSettingsContent: View {
                     Text(String(format: "%.2f", settings.speechRate)).frame(width: 40, alignment: .trailing)
                 }
                 Toggle("读完自动续播下一页", isOn: $settings.speechAutoContinue)
+                Picker("播放模式", selection: $settings.speechPlaybackMode) {
+                    ForEach(SpeechPlaybackMode.allCases) { Text($0.rawValue).tag($0) }
+                }
                 Picker("定时停止", selection: $settings.speechTimerMinutes) {
                     Text("关闭").tag(0.0)
                     ForEach([5.0, 10.0, 15.0, 30.0, 60.0], id: \.self) { m in

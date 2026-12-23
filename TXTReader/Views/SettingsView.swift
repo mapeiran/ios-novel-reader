@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct BackupDocument: FileDocument {
@@ -35,6 +36,15 @@ struct SettingsView: View {
                     NavigationLink("外观主题") { AppThemeSettingsView() }
                     Toggle("启动时自动打开上次阅读", isOn: $settings.autoOpenLastRead)
                 }
+                Section("语言") {
+                    Button("打开系统语言设置") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    }
+                    Text("iOS 的「设置 → TXT阅读器 → 语言」可切换 App 语言（系统支持中/英）")
+                        .font(.caption).foregroundColor(.secondary)
+                }
                 Section("隐私") {
                     Toggle("启动时锁定（Face ID / 密码）", isOn: $appLock.enabled)
                 }
@@ -48,6 +58,7 @@ struct SettingsView: View {
                 Section("管理") {
                     NavigationLink("作者管理") { AuthorListView() }
                     NavigationLink("标签管理") { TagListView() }
+                    NavigationLink("书籍合并") { BookMergeView() }
                 }
                 Section("TXT 工具") {
                     NavigationLink("TXT 编辑 / 合并 / 拆分") { TXToolsView() }
