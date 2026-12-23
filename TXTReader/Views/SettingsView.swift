@@ -69,6 +69,9 @@ struct SettingsView: View {
                     Text("备份包含书库、正文、章节、书签、阅读进度与统计")
                         .font(.caption).foregroundColor(.secondary)
                 }
+                Section("实验室") {
+                    NavigationLink("实验室（超级设置）") { LabView() }
+                }
                 Section("关于") {
                     HStack {
                         Text("版本")

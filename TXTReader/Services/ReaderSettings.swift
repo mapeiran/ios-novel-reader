@@ -79,6 +79,7 @@ final class ReaderSettings: ObservableObject {
     @Published var autoScreenOffMinutes: Double { didSet { defaults.set(autoScreenOffMinutes, forKey: "reader.autoScreenOffMinutes") } }
     @Published var speechTimerMinutes: Double { didSet { defaults.set(speechTimerMinutes, forKey: "reader.speechTimerMinutes") } }
     @Published var speechPlaybackMode: SpeechPlaybackMode { didSet { defaults.set(speechPlaybackMode.rawValue, forKey: "reader.speechPlaybackMode") } }
+    @Published var labHapticFeedback: Bool { didSet { defaults.set(labHapticFeedback, forKey: "reader.labHapticFeedback") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -115,6 +116,7 @@ final class ReaderSettings: ObservableObject {
         autoScreenOffMinutes = d.double(forKey: "reader.autoScreenOffMinutes")
         speechTimerMinutes = d.double(forKey: "reader.speechTimerMinutes")
         speechPlaybackMode = SpeechPlaybackMode(rawValue: d.string(forKey: "reader.speechPlaybackMode") ?? "") ?? .sequential
+        labHapticFeedback = d.bool(forKey: "reader.labHapticFeedback")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 

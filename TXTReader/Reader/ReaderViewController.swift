@@ -804,6 +804,7 @@ final class ReaderViewController: UIViewController {
 
     private func pageDidChange() {
         lastInteractionDate = Date()
+        if settings.labHapticFeedback { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
         stats.addPageTurn()
         updateStatus()
         saveProgress()
