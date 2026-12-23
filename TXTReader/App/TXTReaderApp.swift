@@ -2,9 +2,14 @@ import SwiftUI
 
 @main
 struct TXTReaderApp: App {
+    @StateObject private var library = LibraryStore()
+    @StateObject private var settings = ReaderSettings.shared
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environmentObject(library)
+                .environmentObject(settings)
         }
     }
 }

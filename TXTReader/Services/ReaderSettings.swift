@@ -1,0 +1,62 @@
+import Foundation
+import Combine
+import UIKit
+
+/// 翻页方式（参考 Readingo 的 Page Mode）
+enum PageTurnStyle: String, CaseIterable, Identifiable {
+    case curl = "仿真翻页"
+    case slide = "平移翻页"
+    case cover = "覆盖翻页"
+    case none = "无动画"
+    case scroll = "上下滚动"
+
+    var id: String { rawValue }
+}
+
+/// 全局阅读设置（UserDefaults 持久化）
+final class ReaderSettings: ObservableObject {
+    static let shared = ReaderSettings()
+
+    @Published var fontSize: CGFloat { didSet { defaults.set(Double(fontSize), forKey: "reader.fontSize") } }
+    @Published var lineSpacing: CGFloat { didSet { defaults.set(Double(lineSpacing), forKey: "reader.lineSpacing") } }
+    @Published var paragraphSpacing: CGFloat { didSet { defaults.set(Double(paragraphSpacing), forKey: "reader.paragraphSpacing") } }
+    @Published var letterSpacing: CGFloat { didSet { defaults.set(Double(letterSpacing), forKey: "reader.letterSpacing") } }
+    @Published var margin: CGFloat { didSet { defaults.set(Double(margin), forKey: "reader.margin") } }
+    @Published var firstLineIndent: Bool { didSet { defaults.set(firstLineIndent, forKey: "reader.firstLineIndent") } }
+    @Published var themeKey: String { didSet { defaults.set(themeKey, forKey: "reader.themeKey") } }
+    @Published var pageTurnStyle: PageTurnStyle { didSet { defaults.set(pageTurnStyle.rawValue, forKey: "reader.pageTurnStyle") } }
+    @Published var keepScreenOn: Bool { didSet { defaults.set(keepScreenOn, forKey: "reader.keepScreenOn") } }
+    @Published var simplifiedChinese: Bool { didSet { defaults.set(simplifiedChinese, forKey: "reader.simplifiedChinese") } }
+    @Published var tapToTurn: Bool { didSet { defaults.set(tapToTurn, forKey: "reader.tapToTurn") } }
+    @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
+
+    private let defaults = UserDefaults.standard
+
+    private init() {
+        let d = UserDefaults.standard
+        fontSize = d.object(forKey: "reader.fontSize") != nil ? CGFloat(d.double(forKey: "reader.fontSize")) : 18
+        lineSpacing = d.object(forKey: "reader.lineSpacing") != nil ? CGFloat(d.double(forKey: "reader.lineSpacing")) : 6
+        paragraphSpacing = d.object(forKey: "reader.paragraphSpacing") != nil ? CGFloat(d.double(forKey: "reader.paragraphSpacing")) : 12
+        letterSpacing = d.object(forKey: "reader.letterSpacing") != nil ? CGFloat(d.double(forKey: "reader.letterSpacing")) : 0
+        margin = d.object(forKey: "reader.margin") != nil ? CGFloat(d.double(forKey: "reader.margin")) : 16
+        firstLineIndent = d.object(forKey: "reader.firstLineIndent") != nil ? d.bool(forKey: "reader.firstLineIndent") : true
+        themeKey = d.string(forKey: "reader.themeKey") ?? "theme1"
+        pageTurnStyle = PageTurnStyle(rawValue: d.string(forKey: "reader.pageTurnStyle") ?? "") ?? .slide
+        keepScreenOn = d.object(forKey: "reader.keepScreenOn") != nil ? d.bool(forKey: "reader.keepScreenOn") : true
+        simplifiedChinese = d.object(forKey: "reader.simplifiedChinese") != nil ? d.bool(forKey: "reader.simplifiedChinese") : true
+        tapToTurn = d.object(forKey: "reader.tapToTurn") != nil ? d.bool(forKey: "reader.tapToTurn") : true
+        autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
+    }
+
+    var theme: ReaderTheme { ReaderTheme.theme(for: themeKey) }
+
+    var typography: Typography {
+        Typography(fontSize: fontSize,
+                   lineSpacing: lineSpacing,
+                   paragraphSpacing: paragraphSpacing,
+                   letterSpacing: letterSpacing,
+                   firstLineIndent: firstLineIndent,
+                   textColor: theme.textUIColor,
+                   simplified: simplifiedChinese)
+    }
+}

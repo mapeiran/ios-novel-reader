@@ -1,81 +1,102 @@
 import SwiftUI
 
-struct ReaderSettingsView: View {
-    @ObservedObject var settings: ReaderSettings
-    @ObservedObject var speech: SpeechService
+/// 阅读设置 Form 内容（Settings tab 与阅读器内 sheet 共用）
+struct ReaderSettingsContent: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("阅读主题") {
+                ThemePickerGrid(selection: $settings.themeKey)
+            }
+
+            Section("字体") {
+                HStack {
+                    Text("字号")
+                    Slider(value: $settings.fontSize, in: 12...36, step: 1)
+                    Text("\(Int(settings.fontSize))").frame(width: 30, alignment: .trailing)
+                }
+                HStack {
+                    Text("行间距")
+                    Slider(value: $settings.lineSpacing, in: 0...20, step: 1)
+                    Text("\(Int(settings.lineSpacing))").frame(width: 30, alignment: .trailing)
+                }
+                HStack {
+                    Text("段间距")
+                    Slider(value: $settings.paragraphSpacing, in: 0...30, step: 1)
+                    Text("\(Int(settings.paragraphSpacing))").frame(width: 30, alignment: .trailing)
+                }
+                HStack {
+                    Text("字间距")
+                    Slider(value: $settings.letterSpacing, in: 0...5, step: 0.5)
+                    Text("\(settings.letterSpacing, specifier: "%.1f")").frame(width: 30, alignment: .trailing)
+                }
+                HStack {
+                    Text("页边距")
+                    Slider(value: $settings.margin, in: 0...40, step: 1)
+                    Text("\(Int(settings.margin))").frame(width: 30, alignment: .trailing)
+                }
+                Toggle("首行缩进", isOn: $settings.firstLineIndent)
+            }
+
+            Section("翻页") {
+                Picker("翻页方式", selection: $settings.pageTurnStyle) {
+                    ForEach(PageTurnStyle.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Toggle("点击翻页", isOn: $settings.tapToTurn)
+            }
+
+            Section("其他") {
+                Toggle("繁体转简体", isOn: $settings.simplifiedChinese)
+                Toggle("阅读时常亮", isOn: $settings.keepScreenOn)
+                Stepper("自动阅读间隔：\(Int(settings.autoReadInterval)) 秒", value: $settings.autoReadInterval, in: 5...120, step: 5)
+            }
+        }
+    }
+}
+
+/// 主题选择网格（Readingo reader_themes.json）
+struct ThemePickerGrid: View {
+    @Binding var selection: String
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 10)], spacing: 10) {
+            ForEach(ReaderTheme.all) { theme in
+                Button { selection = theme.key } label: {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color(UIColor(themeColorString: theme.backgroundColor)))
+                        Text("Aa")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundColor(Color(theme.textUIColor))
+                    }
+                    .frame(height: 46)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(selection == theme.key ? Color.accentColor : Color.secondary.opacity(0.25),
+                                    lineWidth: selection == theme.key ? 2.5 : 1)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// 阅读器里弹出用的 sheet 包装
+struct ReaderSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("字号") {
-                    HStack {
-                        Text("A").font(.system(size: 13))
-                        Slider(value: $settings.typography.fontSize, in: 12...30, step: 1)
-                        Text("A").font(.system(size: 22))
+            ReaderSettingsContent()
+                .navigationTitle("阅读设置")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("完成") { dismiss() }
                     }
                 }
-
-                Section("行距") {
-                    Slider(value: $settings.typography.lineSpacing, in: 0...20, step: 1)
-                }
-
-                Section("段距") {
-                    Slider(value: $settings.typography.paragraphSpacing, in: 0...30, step: 1)
-                }
-
-                Section("字间距") {
-                    Slider(value: $settings.typography.letterSpacing, in: 0...5, step: 0.5)
-                }
-
-                Section("页边距") {
-                    Slider(value: $settings.typography.margin, in: 0...40, step: 1)
-                }
-
-                Section("主题") {
-                    Picker("主题", selection: $settings.typography.themeIndex) {
-                        ForEach(ReaderTheme.themes) { theme in
-                            Text(theme.name).tag(theme.id)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    Toggle("跟随系统深色模式", isOn: $settings.followSystemTheme)
-                }
-
-                Section("屏幕") {
-                    Toggle("阅读时常亮", isOn: $settings.keepScreenOn)
-                }
-
-                Section("翻页方式") {
-                    Picker("翻页方式", selection: $settings.style) {
-                        ForEach(PageTurnStyle.allCases) { style in
-                            Text(style.displayName).tag(style)
-                        }
-                    }
-                }
-
-                Section("朗读") {
-                    HStack {
-                        Text("慢")
-                        Slider(value: $speech.rate, in: 0.3...0.7)
-                        Text("快")
-                    }
-                    Picker("音色", selection: Binding(
-                        get: { speech.voiceIdentifier ?? "" },
-                        set: { speech.voiceIdentifier = $0.isEmpty ? nil : $0 })) {
-                        Text("默认").tag("")
-                        ForEach(SpeechService.chineseVoices, id: \.identifier) { voice in
-                            Text(voice.name).tag(voice.identifier)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("阅读设置")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                }
-            }
         }
     }
 }

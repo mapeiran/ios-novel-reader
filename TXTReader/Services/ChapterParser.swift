@@ -1,69 +1,59 @@
 import Foundation
 
-/// 正则分章（整篇一次正则匹配，避免逐行拆分与桥接）
-struct ChapterParser {
-
-    static let maxTitleLength = 50
-
-    static func parse(text: String, bookId: UUID, pattern: String) -> [Chapter] {
-        guard let regex = try? NSRegularExpression(pattern: pattern,
-                                                   options: [.anchorsMatchLines]) else {
-            return singleChapter(text: text, bookId: bookId)
-        }
-
+/// 章节识别：按 Readingo 的 chapter_rules.json 规则逐行匹配
+enum ChapterParser {
+    static func parse(text: String, rules: [ChapterRule] = ChapterRule.enabledRules) -> [Chapter] {
         let ns = text as NSString
-        let fullRange = NSRange(location: 0, length: ns.length)
+        guard ns.length > 0 else { return [] }
 
-        var starts: [Int] = []
-        var titles: [String] = []
+        let regexes: [NSRegularExpression] = rules.compactMap { try? NSRegularExpression(pattern: $0.rule) }
 
-        regex.enumerateMatches(in: text, options: [], range: fullRange) { result, _, _ in
-            guard let result else { return }
-            // 取匹配所在整行作为标题
-            let lineRange = ns.lineRange(for: result.range)
-            let line = ns.substring(with: lineRange)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !line.isEmpty, line.count <= maxTitleLength else { return }
-            starts.append(lineRange.location)
-            titles.append(normalizeTitle(line))
+        var lineOffsets: [Int] = []
+        var lines: [String] = []
+        var offset = 0
+        for raw in text.components(separatedBy: "\n") {
+            lineOffsets.append(offset)
+            lines.append(raw)
+            offset += (raw as NSString).length + 1
         }
 
-        guard !starts.isEmpty else {
-            return singleChapter(text: text, bookId: bookId)
-        }
-
-        let totalLength = ns.length
-        var chapters: [Chapter] = []
-        var index = 0
-
-        // 章前内容作为「前言」
-        if starts[0] > 0 {
-            let preface = ns.substring(to: starts[0])
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            if !preface.isEmpty {
-                chapters.append(Chapter(bookId: bookId, index: index,
-                                        title: "前言", start: 0, end: starts[0]))
-                index += 1
+        var titles: [(offset: Int, title: String)] = []
+        if !regexes.isEmpty {
+            for (i, line) in lines.enumerated() {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.isEmpty || trimmed.count > 60 { continue }
+                let candidates = [line, " " + trimmed, trimmed]
+                var isTitle = false
+                for regex in regexes {
+                    for candidate in candidates {
+                        let range = NSRange(location: 0, length: (candidate as NSString).length)
+                        if regex.firstMatch(in: candidate, options: [], range: range) != nil {
+                            isTitle = true
+                            break
+                        }
+                    }
+                    if isTitle { break }
+                }
+                if isTitle { titles.append((lineOffsets[i], trimmed)) }
             }
         }
 
-        for i in 0..<starts.count {
-            let start = starts[i]
-            let end = (i + 1 < starts.count) ? starts[i + 1] : totalLength
-            chapters.append(Chapter(bookId: bookId, index: index,
-                                    title: titles[i], start: start, end: end))
-            index += 1
+        if titles.isEmpty {
+            return [Chapter(index: 0, title: "全文", start: 0, end: ns.length)]
+        }
+
+        var chapters: [Chapter] = []
+        if titles[0].offset > 0 {
+            let prefix = ns.substring(with: NSRange(location: 0, length: titles[0].offset))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !prefix.isEmpty {
+                chapters.append(Chapter(index: 0, title: "前言", start: 0, end: titles[0].offset))
+            }
+        }
+        for (i, title) in titles.enumerated() {
+            let end = i + 1 < titles.count ? titles[i + 1].offset : ns.length
+            chapters.append(Chapter(index: chapters.count, title: title.title, start: title.offset, end: end))
         }
         return chapters
-    }
-
-    private static func normalizeTitle(_ line: String) -> String {
-        line.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "\u{3000}", with: " ")
-    }
-
-    private static func singleChapter(text: String, bookId: UUID) -> [Chapter] {
-        [Chapter(bookId: bookId, index: 0, title: "全文",
-                 start: 0, end: (text as NSString).length)]
     }
 }

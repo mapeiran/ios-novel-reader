@@ -1,20 +1,11 @@
-import Foundation
 import AVFoundation
+import Foundation
+import Combine
 
-/// 语音朗读（系统 TTS）
+/// 朗读（AVSpeechSynthesizer）
 final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
-
-    @Published private(set) var isSpeaking = false
-    @Published private(set) var isPaused = false
-    /// 当前朗读到的字符范围（相对传入文本）
-    @Published private(set) var currentRange: NSRange?
-
-    /// 语速（0.0~1.0，默认系统值）
-    @Published var rate: Float = AVSpeechUtteranceDefaultSpeechRate
-    /// 语音标识（nil 用中文默认）
-    @Published var voiceIdentifier: String?
-
-    /// 一段读完后的回调（用于自动翻页续读）
+    @Published var isSpeaking = false
+    @Published var isPaused = false
     var onFinishUtterance: (() -> Void)?
 
     private let synthesizer = AVSpeechSynthesizer()
@@ -22,75 +13,44 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     override init() {
         super.init()
         synthesizer.delegate = self
-        configureSession()
-    }
-
-    private func configureSession() {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? session.setActive(true)
-    }
-
-    /// 中文语音列表
-    static var chineseVoices: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("zh") }
     }
 
     func speak(_ text: String) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        stop()
-        configureSession()
-
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
         let utterance = AVSpeechUtterance(string: text)
-        utterance.rate = rate
-        if let voiceIdentifier, let voice = AVSpeechSynthesisVoice(identifier: voiceIdentifier) {
-            utterance.voice = voice
-        } else {
-            utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
-        }
+        utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
+        utterance.rate = 0.5
+        synthesizer.speak(utterance)
         isSpeaking = true
         isPaused = false
-        synthesizer.speak(utterance)
     }
 
-    func pause() {
-        guard synthesizer.isSpeaking else { return }
-        if synthesizer.pauseSpeaking(at: .word) { isPaused = true }
-    }
-
-    func resume() {
-        guard synthesizer.isPaused else { return }
-        if synthesizer.continueSpeaking() { isPaused = false }
+    func togglePause() {
+        if synthesizer.isSpeaking {
+            if isPaused { synthesizer.continueSpeaking(); isPaused = false }
+            else { synthesizer.pauseSpeaking(at: .immediate); isPaused = true }
+        }
     }
 
     func stop() {
-        if synthesizer.isSpeaking || synthesizer.isPaused {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
+        synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false
         isPaused = false
-        currentRange = nil
-    }
-
-    // MARK: - AVSpeechSynthesizerDelegate
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
-                           willSpeakRangeOfSpeechString characterRange: NSRange,
-                           utterance: AVSpeechUtterance) {
-        currentRange = characterRange
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        isSpeaking = false
-        isPaused = false
-        currentRange = nil
-        onFinishUtterance?()
+        DispatchQueue.main.async {
+            self.isSpeaking = false
+            self.isPaused = false
+            self.onFinishUtterance?()
+        }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        isSpeaking = false
-        isPaused = false
-        currentRange = nil
+        DispatchQueue.main.async {
+            self.isSpeaking = false
+            self.isPaused = false
+        }
     }
 }
