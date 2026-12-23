@@ -30,6 +30,11 @@ final class BookmarkStore: ObservableObject {
         bookmarks.contains { $0.bookId == bookId && $0.chapterIndex == chapterIndex && $0.charOffset == charOffset }
     }
 
+    func removeAll(for bookId: UUID) {
+        bookmarks.removeAll { $0.bookId == bookId }
+        save()
+    }
+
     func replaceAll(_ list: [Bookmark]) {
         bookmarks = list
         save()

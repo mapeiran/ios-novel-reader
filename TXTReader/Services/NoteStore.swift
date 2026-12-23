@@ -41,6 +41,11 @@ final class NoteStore: ObservableObject {
         notes.filter { $0.bookId == bookId }.sorted { $0.createdAt > $1.createdAt }
     }
 
+    func removeAll(for bookId: UUID) {
+        notes.removeAll { $0.bookId == bookId }
+        save()
+    }
+
     func replaceAll(_ list: [Note]) {
         notes = list
         save()

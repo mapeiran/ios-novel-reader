@@ -10,6 +10,7 @@ struct BookDetailView: View {
     @State private var newTag = ""
     @State private var coverItem: PhotosPickerItem?
     @State private var conversionMessage: String?
+    @State private var showClearConfirm = false
     let onRead: (Book) -> Void
 
     init(book: Book, onRead: @escaping (Book) -> Void = { _ in }) {
@@ -117,7 +118,19 @@ struct BookDetailView: View {
 
                 Section {
                     Button("继续阅读") { onRead(book) }
+                    Button("清空本书阅读数据", role: .destructive) { showClearConfirm = true }
                     Button("删除本书", role: .destructive) { library.delete(book); dismiss() }
+                }
+                .confirmationDialog("清空本书阅读数据？", isPresented: $showClearConfirm, titleVisibility: .visible) {
+                    Button("清空", role: .destructive) {
+                        library.clearReadingData(for: book)
+                        book.progress = 0
+                        book.lastReadAt = nil
+                        book.status = .reading
+                    }
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    Text("会移除本书的书签、笔记、划线、阅读进度（书仍留在书架）")
                 }
             }
             .scrollContentBackground(.hidden)

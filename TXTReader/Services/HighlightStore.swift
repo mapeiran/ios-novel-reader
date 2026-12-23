@@ -26,6 +26,11 @@ final class HighlightStore: ObservableObject {
         highlights.filter { $0.bookId == bookId }.sorted { $0.createdAt > $1.createdAt }
     }
 
+    func removeAll(for bookId: UUID) {
+        highlights.removeAll { $0.bookId == bookId }
+        save()
+    }
+
     func replaceAll(_ list: [Highlight]) {
         highlights = list
         save()

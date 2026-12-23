@@ -42,6 +42,7 @@ struct SettingsView: View {
                 }
                 Section("管理") {
                     NavigationLink("作者管理") { AuthorListView() }
+                    NavigationLink("标签管理") { TagListView() }
                 }
                 Section("TXT 工具") {
                     NavigationLink("TXT 编辑 / 合并 / 拆分") { TXToolsView() }

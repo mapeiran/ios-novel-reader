@@ -102,6 +102,19 @@ final class LibraryStore: ObservableObject {
         saveBooks()
     }
 
+    func clearReadingData(for book: Book) {
+        records.removeValue(forKey: book.id.uuidString)
+        if let i = books.firstIndex(where: { $0.id == book.id }) {
+            books[i].progress = 0
+            books[i].lastReadAt = nil
+            books[i].status = .reading
+        }
+        saveBooks(); saveRecords()
+        BookmarkStore.shared.removeAll(for: book.id)
+        NoteStore.shared.removeAll(for: book.id)
+        HighlightStore.shared.removeAll(for: book.id)
+    }
+
     func setBookAndChapters(_ book: Book, chapters: [Chapter]) {
         if let i = books.firstIndex(where: { $0.id == book.id }) { books[i] = book }
         chaptersMap[book.id.uuidString] = chapters
