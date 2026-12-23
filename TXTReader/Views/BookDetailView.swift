@@ -9,6 +9,7 @@ struct BookDetailView: View {
     @State private var book: Book
     @State private var newTag = ""
     @State private var coverItem: PhotosPickerItem?
+    @State private var conversionMessage: String?
     let onRead: (Book) -> Void
 
     init(book: Book, onRead: @escaping (Book) -> Void = { _ in }) {
@@ -109,6 +110,10 @@ struct BookDetailView: View {
                     if let last = book.lastReadAt { row("最近阅读", dateText(last)) }
                 }
 
+                Section("转换") {
+                    Button("转换为 EPUB（新建书籍）") { convertToEpub() }
+                }
+
                 Section {
                     Button("继续阅读") { onRead(book) }
                     Button("删除本书", role: .destructive) { library.delete(book); dismiss() }
@@ -118,9 +123,34 @@ struct BookDetailView: View {
             .background(palette.background.ignoresSafeArea())
             .navigationTitle("书籍详情")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("提示", isPresented: Binding(get: { conversionMessage != nil },
+                                               set: { if !$0 { conversionMessage = nil } })) {
+                Button("好", role: .cancel) { conversionMessage = nil }
+            } message: { Text(conversionMessage ?? "") }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
             }
+        }
+    }
+
+    private func convertToEpub() {
+        let chapters = library.chapters(for: book)
+        let text = BookTextService.fullText(of: book)
+        let data = EpubExporter.makeEpub(book: book, chapters: chapters, text: text)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(book.title + ".epub")
+        do {
+            try data.write(to: tmp)
+            Task {
+                do {
+                    let (nb, chs) = try await BookImportService(storage: library.storage).importFile(from: tmp)
+                    await MainActor.run { library.add(nb, chapters: chs) }
+                    conversionMessage = "已转换为 EPUB，新书《\(nb.title)》已加入书架"
+                } catch {
+                    conversionMessage = "转换失败：\(error.localizedDescription)"
+                }
+            }
+        } catch {
+            conversionMessage = "转换失败：\(error.localizedDescription)"
         }
     }
 

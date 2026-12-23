@@ -150,6 +150,49 @@ final class BookImportService {
         return (book, chapters)
     }
 
+
+    static func importFileSync(from url: URL, storage: Storage) throws -> (Book, [Chapter]) {
+        let ext = url.pathExtension.lowercased()
+        if ext == "epub" { return try importEPUBSync(from: url, storage: storage) }
+        if ["html", "htm", "xhtml"].contains(ext) { return try importHTMLSync(from: url, storage: storage) }
+        if ext == "docx" { return try importDOCXSync(from: url, storage: storage) }
+        return try importTXTSync(from: url, storage: storage)
+    }
+
+    func importZip(from url: URL) async throws -> [(Book, [Chapter])] {
+        let storage = self.storage
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.importZipSync(from: url, storage: storage)
+        }.value
+    }
+
+    static func importZipSync(from url: URL, storage: Storage) throws -> [(Book, [Chapter])] {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+
+        let data = try Data(contentsOf: url)
+        let zip = try ZipReader(data: data)
+        let fm = FileManager.default
+        let tmpDir = fm.temporaryDirectory.appendingPathComponent("zip-import-" + UUID().uuidString)
+        try? fm.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tmpDir) }
+
+        var results: [(Book, [Chapter])] = []
+        for name in zip.names {
+            let lower = name.lowercased()
+            if name.hasPrefix("__MACOSX") || name.contains("/.") { continue }
+            let ext = (name as NSString).pathExtension.lowercased()
+            guard ["txt", "epub", "html", "htm", "docx"].contains(ext) else { continue }
+            guard let entry = zip.data(for: name), !entry.isEmpty else { continue }
+            let tmp = tmpDir.appendingPathComponent((name as NSString).lastPathComponent)
+            try? entry.write(to: tmp, options: .atomic)
+            if let pair = try? importFileSync(from: tmp, storage: storage) {
+                results.append(pair)
+            }
+        }
+        return results
+    }
+
     static func importText(_ text: String, title: String, storage: Storage) throws -> (Book, [Chapter]) {
         let normalized = EncodingDetector.normalize(text)
         guard normalized.contains(where: { !$0.isWhitespace }) else { throw ImportError.empty }

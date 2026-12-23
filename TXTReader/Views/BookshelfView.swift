@@ -33,7 +33,7 @@ struct BookshelfView: View {
     @ObservedObject private var statsStore = ReadingStatsStore.shared
 
     private var importTypes: [UTType] {
-        var types: [UTType] = [.plainText, .text, .epub, .html]
+        var types: [UTType] = [.plainText, .text, .epub, .html, .zip]
         if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
         return types
     }
@@ -424,6 +424,17 @@ struct BookshelfView: View {
                 let service = BookImportService(storage: library.storage)
                 var ok = 0, fail = 0
                 for url in urls {
+                    if url.pathExtension.lowercased() == "zip" {
+                        do {
+                            let list = try await service.importZip(from: url)
+                            for (book, chapters) in list {
+                                await MainActor.run { library.add(book, chapters: chapters) }
+                            }
+                            ok += list.count
+                            if list.isEmpty { fail += 1 }
+                        } catch { fail += 1 }
+                        continue
+                    }
                     do {
                         let (book, chapters) = try await service.importFile(from: url)
                         await MainActor.run { library.add(book, chapters: chapters) }

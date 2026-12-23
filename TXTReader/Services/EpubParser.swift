@@ -205,7 +205,7 @@ enum EpubParser {
 
     private static func ncxTitles(data: Data, baseDir: String) -> [String: String] {
         let xml = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
-        let texts = matches(xml, "<text[^>]*>([\\s\\S]*?)</text>")
+        let texts = matches(xml, "<navLabel[^>]*>[\\s\\S]*?<text[^>]*>([\\s\\S]*?)</text>")
         let srcs = matches(xml, "<content[^>]*src=\"([^\"]+)\"")
         var map: [String: String] = [:]
         for (i, src) in srcs.enumerated() where i < texts.count {
