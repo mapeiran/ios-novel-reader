@@ -50,6 +50,7 @@ final class ReaderViewController: UIViewController {
     private var speechActive = false
     private var lastInteractionDate = Date()
     private var screenOffTimer: Timer?
+    private var speechTimer: Timer?
 
     private let backgroundView = UIView()
     private let backgroundImageView = UIImageView()
@@ -1138,6 +1139,7 @@ final class ReaderViewController: UIViewController {
         speech.onFinishUtterance = { [weak self] in self?.advanceForSpeech() }
         speechActive = true
         speakButton.setTitle("停止", for: .normal)
+        scheduleSpeechTimer()
         speakCurrentPage()
     }
 
@@ -1149,8 +1151,20 @@ final class ReaderViewController: UIViewController {
                      voiceID: settings.speechVoiceID)
     }
 
+    private func scheduleSpeechTimer() {
+        speechTimer?.invalidate()
+        speechTimer = nil
+        let minutes = settings.speechTimerMinutes
+        guard minutes > 0 else { return }
+        speechTimer = Timer.scheduledTimer(withTimeInterval: minutes * 60, repeats: false) { [weak self] _ in
+            self?.stopSpeech()
+        }
+    }
+
     private func stopSpeech() {
         speechActive = false
+        speechTimer?.invalidate()
+        speechTimer = nil
         speech.stop()
         speech.onFinishUtterance = nil
         speakButton.setTitle("朗读", for: .normal)

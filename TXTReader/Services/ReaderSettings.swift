@@ -70,6 +70,7 @@ final class ReaderSettings: ObservableObject {
     @Published var speechVoiceID: String { didSet { defaults.set(speechVoiceID, forKey: "reader.speechVoiceID") } }
     @Published var speechAutoContinue: Bool { didSet { defaults.set(speechAutoContinue, forKey: "reader.speechAutoContinue") } }
     @Published var autoScreenOffMinutes: Double { didSet { defaults.set(autoScreenOffMinutes, forKey: "reader.autoScreenOffMinutes") } }
+    @Published var speechTimerMinutes: Double { didSet { defaults.set(speechTimerMinutes, forKey: "reader.speechTimerMinutes") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -104,6 +105,7 @@ final class ReaderSettings: ObservableObject {
         speechVoiceID = d.string(forKey: "reader.speechVoiceID") ?? ""
         speechAutoContinue = d.object(forKey: "reader.speechAutoContinue") != nil ? d.bool(forKey: "reader.speechAutoContinue") : true
         autoScreenOffMinutes = d.double(forKey: "reader.autoScreenOffMinutes")
+        speechTimerMinutes = d.double(forKey: "reader.speechTimerMinutes")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 
