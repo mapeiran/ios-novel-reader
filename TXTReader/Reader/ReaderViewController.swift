@@ -3,7 +3,7 @@ import SwiftUI
 import Combine
 
 /// 单页内容 VC（UIPageViewController 用）
-final class ReaderContentViewController: UIViewController {
+final class ReaderContentViewController: UIViewController, ReaderPageIdentifying {
     let chapterIndex: Int
     let pageIndex: Int
     private let page: PageModel
@@ -90,6 +90,34 @@ final class ReaderViewController: UIViewController {
     private var didSetup = false
     private var controlsVisible = true
     private var cancellables = Set<AnyCancellable>()
+    private let dualPageGap: CGFloat = 16
+
+    private var isDualPageActive: Bool {
+        guard settings.dualPageLandscape else { return false }
+        return view.bounds.width > view.bounds.height && traitCollection.horizontalSizeClass == .regular
+    }
+
+    private var effectivePageTurnStyle: PageTurnStyle {
+        isDualPageActive ? .curl : settings.pageTurnStyle
+    }
+
+    private var rightReadRect: CGRect {
+        readRect.offsetBy(dx: readRect.width + dualPageGap, dy: 0)
+    }
+
+    private func currentReadRect() -> CGRect {
+        if isDualPageActive {
+            let margin = settings.margin
+            let top = view.safeAreaInsets.top + 40
+            let bottom = view.safeAreaInsets.bottom + 48
+            let width = max(0, (view.bounds.width - margin * 2 - dualPageGap) / 2)
+            return CGRect(x: margin, y: top, width: width, height: max(0, view.bounds.height - top - bottom))
+        }
+        return ReaderLayout.readRect(in: view.bounds,
+                                     safeTop: view.safeAreaInsets.top,
+                                     safeBottom: view.safeAreaInsets.bottom,
+                                     margin: settings.margin)
+    }
 
     init(book: Book, chapters: [Chapter], settings: ReaderSettings,
          library: LibraryStore, onClose: @escaping () -> Void) {
@@ -139,10 +167,7 @@ final class ReaderViewController: UIViewController {
         pageContainer.frame = view.bounds
         layoutBars()
 
-        let rect = ReaderLayout.readRect(in: view.bounds,
-                                         safeTop: view.safeAreaInsets.top,
-                                         safeBottom: view.safeAreaInsets.bottom,
-                                         margin: settings.margin)
+        let rect = currentReadRect()
         guard rect.width > 0, rect.height > 0 else { return }
 
         if !didSetup {
@@ -261,10 +286,7 @@ final class ReaderViewController: UIViewController {
         let anchor = anchorCharOffset()
         viewModel.typography = settings.typography
         viewModel.invalidatePagination()
-        readRect = ReaderLayout.readRect(in: view.bounds,
-                                         safeTop: view.safeAreaInsets.top,
-                                         safeBottom: view.safeAreaInsets.bottom,
-                                         margin: settings.margin)
+        readRect = currentReadRect()
         viewModel.readRect = readRect
         restorePosition(anchor: anchor)
         applyTheme()
@@ -281,12 +303,18 @@ final class ReaderViewController: UIViewController {
             if viewModel.chapters.indices.contains(c) {
                 currentChapter = c
                 currentPage = viewModel.pageIndex(forCharOffset: record.charOffset, chapterIndex: c)
+                alignDualPage()
                 return
             }
             currentChapter = min(max(0, record.chapterIndex), viewModel.chapters.count - 1)
             currentPage = max(0, record.pageIndex)
         }
         currentChapter = min(max(0, currentChapter), viewModel.chapters.count - 1)
+        alignDualPage()
+    }
+
+    private func alignDualPage() {
+        if isDualPageActive { currentPage = (currentPage / 2) * 2 }
     }
 
     private func saveProgress() {
@@ -310,6 +338,7 @@ final class ReaderViewController: UIViewController {
         let chapter = min(max(0, c), viewModel.chapters.count - 1)
         currentChapter = chapter
         currentPage = viewModel.pageIndex(forCharOffset: anchor, chapterIndex: chapter)
+        if isDualPageActive { currentPage = (currentPage / 2) * 2 }
     }
 
     private func updateStatus() {
@@ -319,7 +348,11 @@ final class ReaderViewController: UIViewController {
         titleLabel.text = "\(viewModel.book.title) · \(chapter.title)"
         let total = max(1, pages.count)
         let pct = Int(viewModel.makeRecord(chapterIndex: currentChapter, pageIndex: currentPage).percent * 100)
-        pageLabel.text = "第 \(currentPage + 1)/\(total) 页 · \(pct)%"
+        if isDualPageActive && currentPage + 1 < pages.count {
+            pageLabel.text = "第 \(currentPage + 1)-\(currentPage + 2)/\(total) 页 · \(pct)%"
+        } else {
+            pageLabel.text = "第 \(currentPage + 1)/\(total) 页 · \(pct)%"
+        }
         let hasBookmark = bookmarks.exists(bookId: viewModel.book.id,
                                            chapterIndex: currentChapter,
                                            charOffset: currentPageStartOffset)
@@ -352,7 +385,7 @@ final class ReaderViewController: UIViewController {
             panGesture = nil
         }
 
-        switch settings.pageTurnStyle {
+        switch effectivePageTurnStyle {
         case .curl:
             setupPageViewController(transition: .pageCurl)
         case .slide:
@@ -379,7 +412,7 @@ final class ReaderViewController: UIViewController {
         pageContainer.addSubview(pvc.view)
         pvc.didMove(toParent: self)
         pageViewController = pvc
-        if let first = makeContent(chapter: currentChapter, page: currentPage) {
+        if let first = makePageController(chapter: currentChapter, page: currentPage) {
             pvc.setViewControllers([first], direction: .forward, animated: false)
         }
     }
@@ -390,6 +423,57 @@ final class ReaderViewController: UIViewController {
         return ReaderContentViewController(page: pages[page],
                                            readRect: readRect,
                                            pageBackground: settings.theme.backgroundUIColor)
+    }
+
+    private func makePageController(chapter: Int, page: Int) -> UIViewController? {
+        if isDualPageActive { return makeSpreadContent(chapter: chapter, startPage: page) }
+        return makeContent(chapter: chapter, page: page)
+    }
+
+    private func makeSpreadContent(chapter: Int, startPage: Int) -> UIViewController? {
+        let pages = viewModel.buildPages(forChapter: chapter)
+        guard pages.indices.contains(startPage) else { return nil }
+        let right = startPage + 1 < pages.count ? pages[startPage + 1] : nil
+        return ReaderSpreadViewController(chapterIndex: chapter,
+                                          startPage: startPage,
+                                          leftPage: pages[startPage],
+                                          rightPage: right,
+                                          leftRect: readRect,
+                                          rightRect: rightReadRect,
+                                          pageBackground: settings.theme.backgroundUIColor)
+    }
+
+    /// 单页步进 ±1；双页步进 ±2（自动对齐 spread 起始页）
+    private func neighborPageStep(currentChapter c: Int, page p: Int, forward: Bool) -> (chapter: Int, page: Int)? {
+        if isDualPageActive {
+            let pages = viewModel.buildPages(forChapter: c)
+            if forward {
+                if p + 2 < pages.count { return (c, p + 2) }
+                if c + 1 < viewModel.chapters.count { return (c + 1, 0) }
+                return nil
+            } else {
+                if p >= 2 { return (c, p - 2) }
+                if c > 0 {
+                    let count = viewModel.buildPages(forChapter: c - 1).count
+                    if count > 0 { return (c - 1, ((count - 1) / 2) * 2) }
+                }
+                return nil
+            }
+        } else {
+            let pages = viewModel.buildPages(forChapter: c)
+            if forward {
+                if p + 1 < pages.count { return (c, p + 1) }
+                if c + 1 < viewModel.chapters.count { return (c + 1, 0) }
+                return nil
+            } else {
+                if p > 0 { return (c, p - 1) }
+                if c > 0 {
+                    let count = viewModel.buildPages(forChapter: c - 1).count
+                    if count > 0 { return (c - 1, count - 1) }
+                }
+                return nil
+            }
+        }
     }
 
     // MARK: 自定义分页（覆盖 / 无动画）
@@ -581,7 +665,7 @@ final class ReaderViewController: UIViewController {
     // MARK: - 翻页
 
     private func goNext() {
-        switch settings.pageTurnStyle {
+        switch effectivePageTurnStyle {
         case .curl, .slide: pageTurn(forward: true)
         case .cover: animatedCoverTurn(forward: true)
         case .none: instantTurn(forward: true)
@@ -590,7 +674,7 @@ final class ReaderViewController: UIViewController {
     }
 
     private func goPrevious() {
-        switch settings.pageTurnStyle {
+        switch effectivePageTurnStyle {
         case .curl, .slide: pageTurn(forward: false)
         case .cover: animatedCoverTurn(forward: false)
         case .none: instantTurn(forward: false)
@@ -599,21 +683,12 @@ final class ReaderViewController: UIViewController {
     }
 
     private func pageTurn(forward: Bool) {
-        var c = currentChapter
-        var p = currentPage
-        let pages = viewModel.buildPages(forChapter: c)
-        if forward {
-            if p + 1 < pages.count { p += 1 }
-            else if c + 1 < viewModel.chapters.count { c += 1; p = 0 }
-            else { return }
-        } else {
-            if p > 0 { p -= 1 }
-            else if c > 0 { c -= 1; p = max(0, viewModel.buildPages(forChapter: c).count - 1) }
-            else { return }
-        }
-        guard let vc = makeContent(chapter: c, page: p) else { return }
-        currentChapter = c
-        currentPage = p
+        guard let next = neighborPageStep(currentChapter: currentChapter,
+                                          page: currentPage,
+                                          forward: forward) else { return }
+        guard let vc = makePageController(chapter: next.chapter, page: next.page) else { return }
+        currentChapter = next.chapter
+        currentPage = next.page
         pageViewController?.setViewControllers([vc], direction: forward ? .forward : .reverse, animated: true)
         pageDidChange()
     }
@@ -652,8 +727,7 @@ final class ReaderViewController: UIViewController {
     // MARK: - 自动阅读
 
     private var hasNextPage: Bool {
-        let pages = viewModel.buildPages(forChapter: currentChapter)
-        return currentPage + 1 < pages.count || currentChapter + 1 < viewModel.chapters.count
+        neighborPageStep(currentChapter: currentChapter, page: currentPage, forward: true) != nil
     }
 
     @objc private func toggleAutoRead() {
@@ -792,25 +866,18 @@ extension ReaderViewController: UIPageViewControllerDataSource, UIPageViewContro
 
     func pageViewController(_ pageViewController: UIPageViewController,
                             viewControllerBefore viewController: UIViewController) -> UIViewController? {
-        guard let content = viewController as? ReaderContentViewController else { return nil }
-        var c = content.chapterIndex
-        var p = content.pageIndex
-        if p > 0 { p -= 1 }
-        else if c > 0 { c -= 1; p = max(0, viewModel.buildPages(forChapter: c).count - 1) }
-        else { return nil }
-        return makeContent(chapter: c, page: p)
+        guard let content = viewController as? ReaderPageIdentifying else { return nil }
+        guard let prev = neighborPageStep(currentChapter: content.chapterIndex,
+                                          page: content.pageIndex, forward: false) else { return nil }
+        return makePageController(chapter: prev.chapter, page: prev.page)
     }
 
     func pageViewController(_ pageViewController: UIPageViewController,
                             viewControllerAfter viewController: UIViewController) -> UIViewController? {
-        guard let content = viewController as? ReaderContentViewController else { return nil }
-        var c = content.chapterIndex
-        var p = content.pageIndex
-        let pages = viewModel.buildPages(forChapter: c)
-        if p + 1 < pages.count { p += 1 }
-        else if c + 1 < viewModel.chapters.count { c += 1; p = 0 }
-        else { return nil }
-        return makeContent(chapter: c, page: p)
+        guard let content = viewController as? ReaderPageIdentifying else { return nil }
+        guard let next = neighborPageStep(currentChapter: content.chapterIndex,
+                                          page: content.pageIndex, forward: true) else { return nil }
+        return makePageController(chapter: next.chapter, page: next.page)
     }
 
     func pageViewController(_ pageViewController: UIPageViewController,
@@ -818,7 +885,7 @@ extension ReaderViewController: UIPageViewControllerDataSource, UIPageViewContro
                             previousViewControllers: [UIViewController],
                             transitionCompleted completed: Bool) {
         guard completed,
-              let content = pageViewController.viewControllers?.first as? ReaderContentViewController else { return }
+              let content = pageViewController.viewControllers?.first as? ReaderPageIdentifying else { return }
         currentChapter = content.chapterIndex
         currentPage = content.pageIndex
         pageDidChange()

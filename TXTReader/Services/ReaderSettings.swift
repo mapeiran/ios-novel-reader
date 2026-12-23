@@ -30,6 +30,7 @@ final class ReaderSettings: ObservableObject {
     @Published var simplifiedChinese: Bool { didSet { defaults.set(simplifiedChinese, forKey: "reader.simplifiedChinese") } }
     @Published var tapToTurn: Bool { didSet { defaults.set(tapToTurn, forKey: "reader.tapToTurn") } }
     @Published var volumeKeyTurn: Bool { didSet { defaults.set(volumeKeyTurn, forKey: "reader.volumeKeyTurn") } }
+    @Published var dualPageLandscape: Bool { didSet { defaults.set(dualPageLandscape, forKey: "reader.dualPageLandscape") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
 
     private let defaults = UserDefaults.standard
@@ -49,6 +50,7 @@ final class ReaderSettings: ObservableObject {
         simplifiedChinese = d.object(forKey: "reader.simplifiedChinese") != nil ? d.bool(forKey: "reader.simplifiedChinese") : true
         tapToTurn = d.object(forKey: "reader.tapToTurn") != nil ? d.bool(forKey: "reader.tapToTurn") : true
         volumeKeyTurn = d.bool(forKey: "reader.volumeKeyTurn")
+        dualPageLandscape = d.bool(forKey: "reader.dualPageLandscape")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 

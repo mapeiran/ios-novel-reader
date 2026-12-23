@@ -46,6 +46,7 @@ struct ReaderSettingsContent: View {
                 }
                 Toggle("点击翻页", isOn: $settings.tapToTurn)
                 Toggle("音量键翻页", isOn: $settings.volumeKeyTurn)
+                Toggle("iPad 横屏双页", isOn: $settings.dualPageLandscape)
             }
 
             Section("其他") {
