@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PhotosUI
 
 /// App 界面主题（取自 Readingo app_themes.json：7 套，含 light/dark 色）
 struct AppTheme: Codable, Identifiable, Hashable {
@@ -51,7 +52,9 @@ final class AppThemeStore: ObservableObject {
 /// 外观主题选择页
 struct AppThemeSettingsView: View {
     @ObservedObject var store = AppThemeStore.shared
+    @ObservedObject private var header = ShelfHeaderStore.shared
     @Environment(\.colorScheme) private var scheme
+    @State private var photoItem: PhotosPickerItem?
 
     private var dark: Bool { scheme == .dark }
 
@@ -87,6 +90,32 @@ struct AppThemeSettingsView: View {
                     }
                 }
             }
+            Section("书架头图") {
+                if let data = header.imageData, let ui = UIImage(data: data) {
+                    Image(uiImage: ui)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(height: 110)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                        .cornerRadius(8)
+                }
+                PhotosPicker(selection: $photoItem, matching: .images) {
+                    Text("选择书架头图")
+                }
+                if header.imageData != nil {
+                    Button("移除头图", role: .destructive) { header.clear() }
+                }
+            }
+            .onChange(of: photoItem) { item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        header.setImage(data)
+                    }
+                }
+            }
+
             Section {
                 Text("外观主题影响应用界面（强调色等）；正文配色在「阅读设置 → 阅读主题」中单独设置。")
                     .font(.caption)

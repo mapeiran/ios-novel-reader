@@ -54,7 +54,7 @@ final class ReaderSettings: ObservableObject {
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
     }
 
-    var theme: ReaderTheme { ReaderTheme.theme(for: themeKey) }
+    var theme: ReaderTheme { ReaderThemeStore.shared.theme(for: themeKey) }
 
     var typography: Typography {
         Typography(fontName: fontName,

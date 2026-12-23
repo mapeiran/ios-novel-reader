@@ -8,6 +8,7 @@ struct ReaderSettingsContent: View {
         Form {
             Section("阅读主题") {
                 ThemePickerGrid(selection: $settings.themeKey)
+                NavigationLink("主题管理（导入 / 导出）") { ThemeManagerView() }
             }
 
             Section("字体") {
@@ -61,10 +62,11 @@ struct ReaderSettingsContent: View {
 /// 主题选择网格（Readingo reader_themes.json）
 struct ThemePickerGrid: View {
     @Binding var selection: String
+    @ObservedObject private var store = ReaderThemeStore.shared
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 10)], spacing: 10) {
-            ForEach(ReaderTheme.all) { theme in
+            ForEach(store.all) { theme in
                 Button { selection = theme.key } label: {
                     ZStack {
                         RoundedRectangle(cornerRadius: 8)

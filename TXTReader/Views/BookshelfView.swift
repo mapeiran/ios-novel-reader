@@ -22,6 +22,7 @@ struct BookshelfView: View {
     @State private var gridLayout = true
     @State private var detailBook: Book?
     @State private var tagFilter: String?
+    @ObservedObject private var header = ShelfHeaderStore.shared
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.plainText, .text, .epub, .html]
@@ -50,6 +51,14 @@ struct BookshelfView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if let data = header.imageData, let ui = UIImage(data: data) {
+                    Image(uiImage: ui)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(height: 130)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                }
                 if !library.allTags.isEmpty { tagChips }
                 Group {
                     if library.books.isEmpty {
