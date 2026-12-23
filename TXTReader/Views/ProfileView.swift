@@ -42,6 +42,11 @@ struct ProfileView: View {
                 }
             }
             .navigationTitle("我的")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    NavigationLink("统计详情") { ReadingStatsDetailView() }
+                }
+            }
         }
     }
 
