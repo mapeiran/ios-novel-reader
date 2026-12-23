@@ -161,6 +161,8 @@ struct LibraryHubView: View {
     @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
     @ObservedObject private var categoryStore = CategoryStore.shared
+    @ObservedObject private var noteStore = NoteStore.shared
+    @ObservedObject private var highlightStore = HighlightStore.shared
 
     private var authorCount: Int {
         Set(library.books.compactMap { $0.author?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }).count
@@ -169,12 +171,16 @@ struct LibraryHubView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("下载") {
+                    NavigationLink { MyDownloadsView() } label: { hubRow("我的下载", "arrow.down.circle") }
+                }
                 Section("导入") {
                     NavigationLink { ICloudView() } label: { hubRow("从 iCloud 导入", "icloud.and.arrow.down") }
                     NavigationLink { WebDAVHomeView() } label: { hubRow("WebDAV 服务", "wifi") }
                     NavigationLink { OPDSHomeView() } label: { hubRow("OPDS 书库", "globe") }
                 }
                 Section("内容") {
+                    NavigationLink { NotesListView() } label: { hubRowCount("笔记", "note.text", noteStore.notes.count + highlightStore.highlights.count) }
                     NavigationLink { ReadingStatsDetailView() } label: { hubRow("统计详情", "chart.bar") }
                     NavigationLink { ReadingReportView() } label: { hubRow("年度阅读报告", "calendar") }
                 }
