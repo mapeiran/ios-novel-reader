@@ -32,6 +32,9 @@ struct SettingsView: View {
                     }
                     NavigationLink("外观主题") { AppThemeSettingsView() }
                 }
+                Section("iCloud") {
+                    NavigationLink("iCloud Drive") { ICloudView() }
+                }
                 Section("网络书库") {
                     NavigationLink("WebDAV") { WebDAVHomeView() }
                     NavigationLink("OPDS 书库") { OPDSHomeView() }
