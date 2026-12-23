@@ -30,4 +30,6 @@ struct Book: Codable, Identifiable, Hashable {
     var isFavorite: Bool = false
     /// 书籍封面（可选）
     var coverData: Data?
+    /// 书评（可选）
+    var review: String?
 }

@@ -20,6 +20,7 @@ final class Storage {
     var progressFile: URL { root.appendingPathComponent("progress.json") }
     var bookmarksFile: URL { root.appendingPathComponent("bookmarks.json") }
     var statsFile: URL { root.appendingPathComponent("stats.json") }
+    var notesFile: URL { root.appendingPathComponent("notes.json") }
 
     func read<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
         guard let data = try? Data(contentsOf: url) else { return nil }

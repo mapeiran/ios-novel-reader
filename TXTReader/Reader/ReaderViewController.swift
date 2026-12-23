@@ -231,7 +231,7 @@ final class ReaderViewController: UIViewController {
 
         for (button, title, action) in [
             (chapterButton, "目录", #selector(showChapters)),
-            (bookmarkButton, "书签", #selector(toggleBookmark)),
+            (bookmarkButton, "书签", #selector(showMarks)),
             (speakButton, "朗读", #selector(toggleSpeech)),
             (autoButton, "自动", #selector(toggleAutoRead)),
             (searchButton, "搜索", #selector(showSearch)),
@@ -828,6 +828,22 @@ final class ReaderViewController: UIViewController {
         currentChapter = chapter
         currentPage = 0
         rebuild()
+    }
+
+    @objc private func showMarks() {
+        let pages = viewModel.buildPages(forChapter: currentChapter)
+        var quote = ""
+        if pages.indices.contains(currentPage) {
+            quote = String(pages[currentPage].content.string.prefix(100))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let root = ReaderMarksView(book: viewModel.book,
+                                   currentChapter: currentChapter,
+                                   currentOffset: currentPageStartOffset,
+                                   currentQuote: quote) { [weak self] offset in
+            self?.jumpTo(offset: offset)
+        }
+        present(UIHostingController(rootView: root), animated: true)
     }
 
     @objc private func showSearch() {

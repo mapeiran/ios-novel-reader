@@ -40,6 +40,13 @@ struct BookDetailView: View {
                     .pickerStyle(.segmented)
                 }
 
+                Section("书评") {
+                    TextEditor(text: Binding(
+                        get: { book.review ?? "" },
+                        set: { book.review = $0; library.update(book) }))
+                        .frame(minHeight: 70)
+                }
+
                 Section("标签") {
                     if book.tags.isEmpty {
                         Text("暂无标签").foregroundColor(.secondary)
