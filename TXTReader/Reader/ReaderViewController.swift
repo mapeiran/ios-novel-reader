@@ -1,4 +1,5 @@
 import UIKit
+import CoreText
 import SwiftUI
 import Combine
 
@@ -44,6 +45,7 @@ final class ReaderViewController: UIViewController {
     private let onClose: () -> Void
     private let stats = ReadingStatsStore.shared
     private let bookmarks = BookmarkStore.shared
+    private let highlightStore = HighlightStore.shared
     private let speech = SpeechService()
 
     private let backgroundView = UIView()
@@ -246,6 +248,10 @@ final class ReaderViewController: UIViewController {
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
         pageContainer.addGestureRecognizer(tap)
 
+        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+        longPress.minimumPressDuration = 0.45
+        pageContainer.addGestureRecognizer(longPress)
+
         applyTheme()
     }
 
@@ -443,7 +449,7 @@ final class ReaderViewController: UIViewController {
     private func makeContent(chapter: Int, page: Int) -> ReaderContentViewController? {
         let pages = viewModel.buildPages(forChapter: chapter)
         guard pages.indices.contains(page) else { return nil }
-        return ReaderContentViewController(page: pages[page],
+        return ReaderContentViewController(page: styledPage(pages[page]),
                                            readRect: readRect,
                                            pageBackground: effectiveTheme.backgroundUIColor)
     }
@@ -456,10 +462,10 @@ final class ReaderViewController: UIViewController {
     private func makeSpreadContent(chapter: Int, startPage: Int) -> UIViewController? {
         let pages = viewModel.buildPages(forChapter: chapter)
         guard pages.indices.contains(startPage) else { return nil }
-        let right = startPage + 1 < pages.count ? pages[startPage + 1] : nil
+        let right = startPage + 1 < pages.count ? styledPage(pages[startPage + 1]) : nil
         return ReaderSpreadViewController(chapterIndex: chapter,
                                           startPage: startPage,
-                                          leftPage: pages[startPage],
+                                          leftPage: styledPage(pages[startPage]),
                                           rightPage: right,
                                           leftRect: readRect,
                                           rightRect: rightReadRect,
@@ -506,7 +512,7 @@ final class ReaderViewController: UIViewController {
         front.backgroundColor = effectiveTheme.backgroundUIColor
         let pages = viewModel.buildPages(forChapter: currentChapter)
         let index = min(currentPage, max(0, pages.count - 1))
-        if pages.indices.contains(index) { front.content = pages[index].content }
+        if pages.indices.contains(index) { front.content = displayContent(for: pages[index]) }
         pageContainer.addSubview(front)
         frontView = front
 
@@ -532,7 +538,7 @@ final class ReaderViewController: UIViewController {
         }
         let target = viewModel.buildPages(forChapter: c)
         guard target.indices.contains(p) else { return nil }
-        return (target[p].content, c, p)
+        return (displayContent(for: target[p]), c, p)
     }
 
     private func instantTurn(forward: Bool) {
@@ -642,7 +648,7 @@ final class ReaderViewController: UIViewController {
             let h = max(1, page.textHeight)
             let view = ReaderPageView(frame: CGRect(x: 0, y: y, width: readRect.width, height: h))
             view.backgroundColor = effectiveTheme.backgroundUIColor
-            view.content = page.content
+            view.content = displayContent(for: page)
             scroll.addSubview(view)
             scrollBlocks.append(ScrollBlock(chapter: index, page: i, top: y, height: h))
             y += h
@@ -668,7 +674,7 @@ final class ReaderViewController: UIViewController {
             let h = max(1, page.textHeight)
             let view = ReaderPageView(frame: CGRect(x: 0, y: y, width: readRect.width, height: h))
             view.backgroundColor = effectiveTheme.backgroundUIColor
-            view.content = page.content
+            view.content = displayContent(for: page)
             scroll.addSubview(view)
             newBlocks.append(ScrollBlock(chapter: index, page: i, top: y, height: h))
             y += h
@@ -752,6 +758,164 @@ final class ReaderViewController: UIViewController {
     private func navigationDirection(for forward: Bool) -> UIPageViewController.NavigationDirection {
         if settings.readingDirection == .rightToLeft { return forward ? .reverse : .forward }
         return forward ? .forward : .reverse
+    }
+
+    // MARK: - 长按选句 / 划线
+
+    /// 给页面 attributed string 叠加划线底色
+    private func displayContent(for page: PageModel) -> NSAttributedString {
+        guard !highlightStore.highlights.isEmpty,
+              viewModel.chapters.indices.contains(page.chapterIndex) else { return page.content }
+        let chapter = viewModel.chapters[page.chapterIndex]
+        let pageStart = chapter.start + page.range.location
+        let pageEnd = pageStart + page.range.length
+        let applicable = highlightStore.highlights.filter {
+            $0.bookId == viewModel.book.id && $0.charOffset < pageEnd && $0.charOffset + $0.length > pageStart
+        }
+        guard !applicable.isEmpty else { return page.content }
+
+        let m = NSMutableAttributedString(attributedString: page.content)
+        for h in applicable {
+            let localStart = max(0, h.charOffset - pageStart)
+            let localEnd = min(page.range.length, h.charOffset + h.length - pageStart)
+            guard localEnd > localStart else { continue }
+            let range = NSRange(location: localStart, length: localEnd - localStart)
+            let color = UIColor(hexString: h.colorHex) ?? .systemYellow
+            m.addAttribute(.backgroundColor, value: color.withAlphaComponent(0.35), range: range)
+            m.addAttribute(.underlineStyle, value: NSUnderlineStyle.thick.rawValue, range: range)
+            m.addAttribute(.underlineColor, value: color, range: range)
+        }
+        return m
+    }
+
+    private func styledPage(_ page: PageModel) -> PageModel {
+        var p = page
+        p.content = displayContent(for: page)
+        return p
+    }
+
+    @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        let point = gesture.location(in: view)
+        guard let hit = characterHit(at: point) else { return }
+        presentSelectionActions(chapter: hit.chapter, index: hit.index)
+    }
+
+    private func characterHit(at point: CGPoint) -> (chapter: Int, index: Int)? {
+        if settings.pageTurnStyle == .scroll, let scroll = scrollView, !scrollBlocks.isEmpty {
+            let p = scroll.convert(point, from: view)
+            guard let block = scrollBlocks.first(where: { p.y >= $0.top && p.y < $0.top + $0.height }) else { return nil }
+            let pages = viewModel.buildPages(forChapter: block.chapter)
+            guard pages.indices.contains(block.page) else { return nil }
+            let page = pages[block.page]
+            let local = CGPoint(x: p.x, y: p.y - block.top)
+            guard let idx = Self.characterIndex(in: page.content,
+                                                rect: CGRect(x: 0, y: 0, width: readRect.width, height: block.height),
+                                                point: local) else { return nil }
+            return (block.chapter, idx)
+        }
+
+        let pages = viewModel.buildPages(forChapter: currentChapter)
+        guard pages.indices.contains(currentPage) else { return nil }
+        var pageIndex = currentPage
+        if isDualPageActive && point.x >= rightReadRect.minX { pageIndex = currentPage + 1 }
+        guard pages.indices.contains(pageIndex) else { return nil }
+        let rect = pageIndex == currentPage ? readRect : rightReadRect
+        let local = CGPoint(x: point.x - rect.minX, y: point.y - rect.minY)
+        guard let idx = Self.characterIndex(in: pages[pageIndex].content,
+                                            rect: CGRect(origin: .zero, size: rect.size),
+                                            point: local) else { return nil }
+        return (currentChapter, idx)
+    }
+
+    private static func characterIndex(in content: NSAttributedString, rect: CGRect, point: CGPoint) -> Int? {
+        guard content.length > 0, rect.width > 0, rect.height > 0 else { return nil }
+        let framesetter = CTFramesetterCreateWithAttributedString(content)
+        let path = CGPath(rect: CGRect(origin: .zero, size: rect.size), transform: nil)
+        let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(0, 0), path, nil)
+        let lines = CTFrameGetLines(frame) as? [CTLine] ?? []
+        guard !lines.isEmpty else { return nil }
+
+        var origins = [CGPoint](repeating: .zero, count: lines.count)
+        CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), &origins)
+
+        let p = CGPoint(x: point.x, y: rect.height - point.y)
+        for (i, line) in lines.enumerated() {
+            let origin = origins[i]
+            var ascent: CGFloat = 0
+            var descent: CGFloat = 0
+            var leading: CGFloat = 0
+            let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+            let lineTop = origin.y + ascent
+            let lineBottom = origin.y - descent
+            if p.y <= lineTop, p.y >= lineBottom {
+                let x = max(0, min(p.x - origin.x, width))
+                let idx = CTLineGetStringIndexForPosition(line, CGPoint(x: x, y: 0))
+                if idx != kCFNotFound { return idx }
+            }
+        }
+        return nil
+    }
+
+    private func presentSelectionActions(chapter: Int, index: Int) {
+        let text = viewModel.chapterText(at: chapter) as NSString
+        guard text.length > 0 else { return }
+        let clamped = min(max(0, index), text.length - 1)
+        let range = Self.sentenceRange(around: clamped, in: text)
+        let quote = text.substring(with: range)
+        let absOffset = viewModel.chapters[chapter].start + range.location
+
+        let alert = UIAlertController(title: "已选文字", message: String(quote.prefix(80)), preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "复制", style: .default) { _ in UIPasteboard.general.string = quote })
+        for (name, hex) in [("黄色划线", "#FFD54F"), ("绿色划线", "#A5D6A7"), ("蓝色划线", "#90CAF9"), ("粉色划线", "#F8BBD0")] {
+            alert.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in
+                self?.addHighlight(chapter: chapter, offset: absOffset, length: range.length, colorHex: hex, quote: quote, note: "")
+            })
+        }
+        alert.addAction(UIAlertAction(title: "写笔记…", style: .default) { [weak self] _ in
+            self?.promptNote(chapter: chapter, offset: absOffset, length: range.length, quote: quote)
+        })
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        if let pop = alert.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        }
+        present(alert, animated: true)
+    }
+
+    private static func sentenceRange(around index: Int, in text: NSString) -> NSRange {
+        let terminators: Set<unichar> = [0x3002, 0xFF01, 0xFF1F, 0x21, 0x3F, 0x3B, 0xFF1B, 0x2026, 0x0A]
+        var start = index
+        while start > 0, !terminators.contains(text.character(at: start - 1)) { start -= 1 }
+        var end = index
+        while end < text.length {
+            let c = text.character(at: end)
+            end += 1
+            if terminators.contains(c) { break }
+        }
+        if end - start > 300 { end = start + 300 }
+        if end <= start { end = min(text.length, start + 1) }
+        return NSRange(location: start, length: end - start)
+    }
+
+    private func addHighlight(chapter: Int, offset: Int, length: Int, colorHex: String, quote: String, note: String) {
+        let h = Highlight(bookId: viewModel.book.id, chapterIndex: chapter, charOffset: offset,
+                          length: length, colorHex: colorHex,
+                          quote: String(quote.prefix(120)), note: note)
+        highlightStore.add(h)
+        rebuild()
+    }
+
+    private func promptNote(chapter: Int, offset: Int, length: Int, quote: String) {
+        let alert = UIAlertController(title: "写笔记", message: String(quote.prefix(60)), preferredStyle: .alert)
+        alert.addTextField { field in field.placeholder = "写点想法…" }
+        alert.addAction(UIAlertAction(title: "保存", style: .default) { [weak self, weak alert] _ in
+            let note = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            self?.addHighlight(chapter: chapter, offset: offset, length: length,
+                               colorHex: "#FFD54F", quote: quote, note: note)
+        })
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        present(alert, animated: true)
     }
 
     // MARK: - 自动阅读

@@ -12,6 +12,7 @@ struct ReaderMarksView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var bookmarkStore = BookmarkStore.shared
     @ObservedObject private var noteStore = NoteStore.shared
+    @ObservedObject private var highlightStore = HighlightStore.shared
 
     @State private var tab = 0
     @State private var noteComment = ""
@@ -27,12 +28,13 @@ struct ReaderMarksView: View {
                 Picker("", selection: $tab) {
                     Text("书签").tag(0)
                     Text("笔记").tag(1)
+                    Text("划线").tag(2)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
 
-                if tab == 0 { bookmarkTab } else { noteTab }
+                if tab == 0 { bookmarkTab } else if tab == 1 { noteTab } else { highlightTab }
             }
             .scrollContentBackground(.hidden)
         .background(palette.background.ignoresSafeArea())
@@ -112,6 +114,41 @@ struct ReaderMarksView: View {
                     .foregroundColor(.primary)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) { noteStore.remove(note) } label: {
+                            Label("删除", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var highlightTab: some View {
+        List {
+            Section("划线（\(highlightStore.forBook(book.id).count)）") {
+                let list = highlightStore.forBook(book.id)
+                if list.isEmpty {
+                    Text("暂无划线（阅读时长按文字即可划线）").foregroundColor(.secondary)
+                }
+                ForEach(list) { h in
+                    Button {
+                        onJump(h.charOffset)
+                        dismiss()
+                    } label: {
+                        HStack(alignment: .top, spacing: 8) {
+                            Rectangle()
+                                .fill(Color(UIColor(hexString: h.colorHex) ?? .systemYellow))
+                                .frame(width: 4)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(h.quote).font(.subheadline).lineLimit(2)
+                                if !h.note.isEmpty { Text(h.note).font(.caption) }
+                                Text(h.createdAt, style: .date).font(.caption2).foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                    .foregroundColor(.primary)
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) { highlightStore.remove(h) } label: {
                             Label("删除", systemImage: "trash")
                         }
                     }
