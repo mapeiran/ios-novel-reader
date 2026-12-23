@@ -2,7 +2,7 @@ import Foundation
 
 /// 极简 ZIP 写入器（全部 store，不压缩）——用于导出 EPUB
 enum ZipWriter {
-    private static let crcTable: [UInt32] = {
+    static let crcTable: [UInt32] = {
         (0..<256).map { i -> UInt32 in
             var c = UInt32(i)
             for _ in 0..<8 { c = (c & 1) != 0 ? (0xEDB88320 ^ (c >> 1)) : (c >> 1) }

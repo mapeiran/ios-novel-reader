@@ -159,19 +159,20 @@ final class BookImportService {
         return try importTXTSync(from: url, storage: storage)
     }
 
-    func importZip(from url: URL) async throws -> [(Book, [Chapter])] {
+    func importZip(from url: URL, password: String? = nil) async throws -> [(Book, [Chapter])] {
         let storage = self.storage
         return try await Task.detached(priority: .userInitiated) {
-            try Self.importZipSync(from: url, storage: storage)
+            try Self.importZipSync(from: url, storage: storage, password: password)
         }.value
     }
 
-    static func importZipSync(from url: URL, storage: Storage) throws -> [(Book, [Chapter])] {
+    static func importZipSync(from url: URL, storage: Storage, password: String? = nil) throws -> [(Book, [Chapter])] {
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
 
         let data = try Data(contentsOf: url)
         let zip = try ZipReader(data: data)
+        if zip.hasEncryptedEntries && (password ?? "").isEmpty { throw ZipError.passwordRequired }
         let fm = FileManager.default
         let tmpDir = fm.temporaryDirectory.appendingPathComponent("zip-import-" + UUID().uuidString)
         try? fm.createDirectory(at: tmpDir, withIntermediateDirectories: true)
@@ -183,12 +184,15 @@ final class BookImportService {
             if name.hasPrefix("__MACOSX") || name.contains("/.") { continue }
             let ext = (name as NSString).pathExtension.lowercased()
             guard ["txt", "epub", "html", "htm", "docx"].contains(ext) else { continue }
-            guard let entry = zip.data(for: name), !entry.isEmpty else { continue }
+            guard let entry = zip.data(for: name, password: password), !entry.isEmpty else { continue }
             let tmp = tmpDir.appendingPathComponent((name as NSString).lastPathComponent)
             try? entry.write(to: tmp, options: .atomic)
             if let pair = try? importFileSync(from: tmp, storage: storage) {
                 results.append(pair)
             }
+        }
+        if results.isEmpty && zip.hasEncryptedEntries && !(password ?? "").isEmpty {
+            throw ZipError.badPassword
         }
         if results.isEmpty {
             // 只有图片 → 漫画书

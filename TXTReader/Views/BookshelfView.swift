@@ -42,6 +42,9 @@ struct BookshelfView: View {
     @State private var batchReplace = ""
     @State private var showScriptDialog = false
     @State private var didAutoOpen = false
+    @State private var showZipPasswordPrompt = false
+    @State private var zipPassword = ""
+    @State private var pendingZipURL: URL?
     @ObservedObject private var header = ShelfHeaderStore.shared
     @ObservedObject private var statsStore = ReadingStatsStore.shared
 
@@ -192,6 +195,11 @@ struct BookshelfView: View {
                 Button("删除", role: .destructive) { batchDelete() }
                 Button("取消", role: .cancel) {}
             }
+            .alert("压缩包有密码", isPresented: $showZipPasswordPrompt) {
+                SecureField("密码", text: $zipPassword)
+                Button("确定") { retryZipWithPassword() }
+                Button("取消", role: .cancel) {}
+            }
             .alert("批量添加标签", isPresented: $showBatchTagAlert) {
                 TextField("标签", text: $batchTag)
                 Button("添加") { batchAddTag() }
@@ -211,6 +219,30 @@ struct BookshelfView: View {
                 Button("取消", role: .cancel) {}
             } message: {
                 Text("将转换选中的 \(selectedIDs.count) 本书全文，并重新分章")
+            }
+        }
+    }
+
+    private func retryZipWithPassword() {
+        guard let url = pendingZipURL else { return }
+        let pw = zipPassword
+        importing = true
+        Task {
+            let service = BookImportService(storage: library.storage)
+            do {
+                let list = try await service.importZip(from: url, password: pw)
+                for (book, chapters) in list {
+                    await MainActor.run { library.add(book, chapters: chapters) }
+                }
+                await MainActor.run {
+                    importing = false
+                    message = list.isEmpty ? "密码错误或没有可导入的文件" : "已导入 \(list.count) 本"
+                }
+            } catch {
+                await MainActor.run {
+                    importing = false
+                    message = "导入失败：\(error.localizedDescription)"
+                }
             }
         }
     }
@@ -609,6 +641,12 @@ struct BookshelfView: View {
                             }
                             ok += list.count
                             if list.isEmpty { fail += 1 }
+                        } catch let ze as ZipError where ze == ZipError.passwordRequired {
+                            await MainActor.run {
+                                pendingZipURL = url
+                                zipPassword = ""
+                                showZipPasswordPrompt = true
+                            }
                         } catch { fail += 1 }
                         continue
                     }
