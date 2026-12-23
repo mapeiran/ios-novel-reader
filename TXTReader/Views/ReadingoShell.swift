@@ -24,6 +24,7 @@ struct ReadingoShellView: View {
     @State private var debugShowReaderSettings = false
     @State private var debugShowAppearance = false
     @State private var debugShowSoftware = false
+    @State private var debugShowAdvanced = false
     @Environment(\.appPalette) private var palette
 
     var body: some View {
@@ -41,6 +42,7 @@ struct ReadingoShellView: View {
         .background(palette.background.ignoresSafeArea())
         .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
         .sheet(isPresented: $debugShowSoftware) { NavigationStack { SettingsView() } }
+        .sheet(isPresented: $debugShowAdvanced) { NavigationStack { AdvancedSettingsView() } }
         .sheet(isPresented: $debugShowAppearance) {
             NavigationStack { AppThemeSettingsView() }
         }
@@ -64,6 +66,9 @@ struct ReadingoShellView: View {
             }
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "software" {
                 debugShowSoftware = true
+            }
+            if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "advanced" {
+                debugShowAdvanced = true
             }
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "reader" {
                 debugShowReaderSettings = true
@@ -228,7 +233,7 @@ struct MeHubView: View {
                     NavigationLink { AppThemeSettingsView() } label: { Label("外观设置", systemImage: "paintpalette") }
                     NavigationLink { ReaderSettingsContent().navigationTitle("阅读设置") } label: { Label("阅读设置", systemImage: "text.book.closed") }
                     NavigationLink { SettingsView() } label: { Label("软件设置", systemImage: "gear") }
-                    NavigationLink { LabView() } label: { Label("高级设置", systemImage: "slider.horizontal.3") }
+                    NavigationLink { AdvancedSettingsView() } label: { Label("高级设置", systemImage: "slider.horizontal.3") }
                 }
                 Section("系统") {
                     NavigationLink { SettingsView() } label: { Label("备份与恢复", systemImage: "arrow.triangle.2.circlepath") }
