@@ -166,11 +166,7 @@ struct LibraryHubView: View {
 
 /// 统计 tab
 struct StatsTabView: View {
-    var body: some View {
-        NavigationStack {
-            ReadingStatsDetailView()
-        }
-    }
+    var body: some View { ReadingoStatsView() }
 }
 
 /// 我的 tab：Readingo 「我的」页的分组
