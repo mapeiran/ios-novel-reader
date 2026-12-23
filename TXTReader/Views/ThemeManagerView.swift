@@ -23,6 +23,8 @@ struct ThemeManagerView: View {
     @State private var showExporter = false
     @State private var exportDoc: ThemeDocument?
     @State private var message: String?
+    @State private var shareCode = ""
+    @State private var showShareView = false
 
     var body: some View {
         List {
@@ -42,6 +44,12 @@ struct ThemeManagerView: View {
             Section {
                 Button("导入主题 JSON") { showImporter = true }
                 Button("导出当前主题") { exportCurrent() }
+                Button("生成当前主题分享码 / 二维码") { showShareView = true }
+                HStack {
+                    TextField("粘贴主题分享码…", text: $shareCode)
+                    Button("导入") { importShareCode() }
+                        .disabled(shareCode.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
             }
             Section {
                 Text("主题 JSON 格式与 Readingo 的 reader_themes.json 一致：可含单个主题对象或主题数组。")
@@ -50,6 +58,7 @@ struct ThemeManagerView: View {
         }
         .scrollContentBackground(.hidden)
         .background(palette.background.ignoresSafeArea())
+        .sheet(isPresented: $showShareView) { ThemeShareView(theme: settings.theme) }
         .navigationTitle("主题管理")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
@@ -83,6 +92,21 @@ struct ThemeManagerView: View {
             if deletable {
                 Button(role: .destructive) { store.remove(theme) } label: { Label("删除", systemImage: "trash") }
             }
+        }
+    }
+
+    private func importShareCode() {
+        guard let list = ThemeShareCode.decode(shareCode),
+              let data = try? JSONEncoder().encode(list) else {
+            message = "分享码无效"
+            return
+        }
+        do {
+            let count = try store.importThemes(from: data)
+            message = "已从分享码导入 \(count) 个主题"
+            shareCode = ""
+        } catch {
+            message = "导入失败：\(error.localizedDescription)"
         }
     }
 
