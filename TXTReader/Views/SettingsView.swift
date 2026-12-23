@@ -39,6 +39,9 @@ struct SettingsView: View {
                     NavigationLink("WebDAV") { WebDAVHomeView() }
                     NavigationLink("OPDS 书库") { OPDSHomeView() }
                 }
+                Section("管理") {
+                    NavigationLink("作者管理") { AuthorListView() }
+                }
                 Section("TXT 工具") {
                     NavigationLink("TXT 编辑 / 合并 / 拆分") { TXToolsView() }
                 }

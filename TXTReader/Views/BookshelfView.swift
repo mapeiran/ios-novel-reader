@@ -22,6 +22,11 @@ struct BookshelfView: View {
     @State private var gridLayout = true
     @State private var detailBook: Book?
     @State private var tagFilter: String?
+    @State private var selectionMode = false
+    @State private var selectedIDs: Set<UUID> = []
+    @State private var showBatchDeleteConfirm = false
+    @State private var showBatchTagAlert = false
+    @State private var batchTag = ""
     @ObservedObject private var header = ShelfHeaderStore.shared
 
     private var importTypes: [UTType] {
@@ -51,6 +56,7 @@ struct BookshelfView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if selectionMode { selectionHeader }
                 if let data = header.imageData, let ui = UIImage(data: data) {
                     Image(uiImage: ui)
                         .resizable()
@@ -74,6 +80,10 @@ struct BookshelfView: View {
             .searchable(text: $searchText, prompt: "搜索书名 / 作者")
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    Button(selectionMode ? "完成" : "选择") {
+                        selectionMode.toggle()
+                        if !selectionMode { selectedIDs.removeAll() }
+                    }
                     Button { gridLayout.toggle() } label: {
                         Image(systemName: gridLayout ? "list.bullet" : "square.grid.2x2")
                     }
@@ -109,7 +119,92 @@ struct BookshelfView: View {
                 }
                 .environmentObject(library)
             }
+            .safeAreaInset(edge: .bottom) {
+                if selectionMode { selectionBar }
+            }
+            .confirmationDialog("删除选中的 \(selectedIDs.count) 本书？", isPresented: $showBatchDeleteConfirm, titleVisibility: .visible) {
+                Button("删除", role: .destructive) { batchDelete() }
+                Button("取消", role: .cancel) {}
+            }
+            .alert("批量添加标签", isPresented: $showBatchTagAlert) {
+                TextField("标签", text: $batchTag)
+                Button("添加") { batchAddTag() }
+                Button("取消", role: .cancel) {}
+            }
         }
+    }
+
+    private var selectionHeader: some View {
+        HStack {
+            Text("已选 \(selectedIDs.count) 本").font(.caption).foregroundColor(.secondary)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+    }
+
+    private var selectionBar: some View {
+        HStack(spacing: 14) {
+            Button(selectedIDs.count == displayedBooks.count ? "取消全选" : "全选") { toggleSelectAll() }
+            Spacer()
+            Menu("状态") {
+                ForEach(ReadingStatus.allCases) { st in
+                    Button(st.rawValue) { batchSetStatus(st) }
+                }
+            }
+            Button("收藏") { batchFavorite() }
+            Button("标签") { showBatchTagAlert = true }
+            Button("删除", role: .destructive) { showBatchDeleteConfirm = true }
+        }
+        .font(.footnote)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    private var selectedBooks: [Book] { library.books.filter { selectedIDs.contains($0.id) } }
+
+    private func toggleSelection(_ book: Book) {
+        if selectedIDs.contains(book.id) { selectedIDs.remove(book.id) } else { selectedIDs.insert(book.id) }
+    }
+
+    private func toggleSelectAll() {
+        if selectedIDs.count == displayedBooks.count {
+            selectedIDs.removeAll()
+        } else {
+            selectedIDs = Set(displayedBooks.map(\.id))
+        }
+    }
+
+    private func batchSetStatus(_ st: ReadingStatus) {
+        for b in selectedBooks { library.setStatus(b, st) }
+        finishBatch()
+    }
+
+    private func batchFavorite() {
+        for b in selectedBooks where !b.isFavorite { library.toggleFavorite(b) }
+        finishBatch()
+    }
+
+    private func batchAddTag() {
+        let tag = batchTag.trimmingCharacters(in: .whitespaces)
+        guard !tag.isEmpty else { return }
+        for var b in selectedBooks where !b.tags.contains(tag) {
+            b.tags.append(tag)
+            library.update(b)
+        }
+        batchTag = ""
+        finishBatch()
+    }
+
+    private func batchDelete() {
+        for b in selectedBooks { library.delete(b) }
+        finishBatch()
+    }
+
+    private func finishBatch() {
+        selectedIDs.removeAll()
+        selectionMode = false
     }
 
     private var tagChips: some View {
@@ -144,9 +239,22 @@ struct BookshelfView: View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 16)], spacing: 20) {
                 ForEach(displayedBooks) { book in
-                    Button { readingBook = book } label: { gridCell(book) }
-                        .buttonStyle(.plain)
-                        .contextMenu { contextMenu(book) }
+                    Button {
+                        if selectionMode { toggleSelection(book) } else { readingBook = book }
+                    } label: {
+                        gridCell(book)
+                            .overlay(alignment: .topTrailing) {
+                                if selectionMode {
+                                    Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                                        .font(.title2)
+                                        .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
+                                        .padding(4)
+                                        .background(.thinMaterial, in: Circle())
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu { contextMenu(book) }
                 }
             }
             .padding(16)
@@ -155,9 +263,19 @@ struct BookshelfView: View {
 
     private var list: some View {
         List(displayedBooks) { book in
-            Button { readingBook = book } label: { listCell(book) }
-                .buttonStyle(.plain)
-                .contextMenu { contextMenu(book) }
+            Button {
+                if selectionMode { toggleSelection(book) } else { readingBook = book }
+            } label: {
+                HStack {
+                    if selectionMode {
+                        Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
+                    }
+                    listCell(book)
+                }
+            }
+            .buttonStyle(.plain)
+            .contextMenu { contextMenu(book) }
         }
     }
 
