@@ -196,6 +196,9 @@ struct BookshelfView: View {
                 if let raw = note.object as? String, let s = ShelfSort(rawValue: raw) { sort = s }
             }
             .onReceive(NotificationCenter.default.publisher(for: .readingoImportBooks)) { _ in showImporter = true }
+            .onReceive(NotificationCenter.default.publisher(for: .readingoOpenFirstBook)) { _ in
+                if let b = displayedBooks.first { readingBook = b }
+            }
             .sheet(isPresented: $showCategoryManager) { CategoryManagementView().environmentObject(library) }
             .safeAreaInset(edge: .bottom) {
                 if selectionMode { selectionBar }

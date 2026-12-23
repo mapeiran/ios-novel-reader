@@ -14,6 +14,7 @@ extension Notification.Name {
     static let readingoSetShelfLayout = Notification.Name("readingo.shelf.layout")
     static let readingoSetShelfSort = Notification.Name("readingo.shelf.sort")
     static let readingoImportBooks = Notification.Name("readingo.shelf.import")
+    static let readingoOpenFirstBook = Notification.Name("readingo.shelf.openFirst")
 }
 
 /// Readingo 风格主壳：顶部居中 4 段导航
@@ -57,6 +58,11 @@ struct ReadingoShellView: View {
             }
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "reader" {
                 debugShowReaderSettings = true
+            }
+            if a.contains("-openBook") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    NotificationCenter.default.post(name: .readingoOpenFirstBook, object: nil)
+                }
             }
         }
     }

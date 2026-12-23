@@ -47,6 +47,35 @@ final class LibraryStore: ObservableObject {
             chaptersMap = map
         }
 
+        // 旧版按书存的章节文件回退（chapters-<uuid>.json）
+        var migrated = false
+        for i in books.indices {
+            let key = books[i].id.uuidString
+            if (chaptersMap[key]?.isEmpty ?? true) {
+                let perBook = storage.root.appendingPathComponent("chapters-\(key).json")
+                if let list = storage.read([Chapter].self, from: perBook), !list.isEmpty {
+                    chaptersMap[key] = list
+                    books[i].chapterCount = list.count
+                    migrated = true
+                }
+            }
+        }
+        if migrated { saveBooks(); saveChapters() }
+
+        // 修复重装后旧绝对路径失效：按当前 Books 目录 + 文件名重新定位
+        var pathFixed = false
+        for i in books.indices {
+            if !FileManager.default.fileExists(atPath: books[i].filePath) {
+                let name = URL(fileURLWithPath: books[i].filePath).lastPathComponent
+                let candidate = storage.booksDirectory.appendingPathComponent(name).path
+                if FileManager.default.fileExists(atPath: candidate) {
+                    books[i].filePath = candidate
+                    pathFixed = true
+                }
+            }
+        }
+        if pathFixed { saveBooks() }
+
         for i in books.indices {
             if let r = records[books[i].id.uuidString] { books[i].progress = r.percent }
         }

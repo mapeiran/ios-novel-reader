@@ -254,10 +254,10 @@ final class ReaderViewController: UIViewController {
 
         titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
         titleLabel.lineBreakMode = .byTruncatingTail
+        titleLabel.isHidden = true
         topBar.addSubview(titleLabel)
 
-        backButton.setTitle("‹ 书架", for: .normal)
-        backButton.titleLabel?.font = .systemFont(ofSize: 15)
+        backButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
         backButton.addTarget(self, action: #selector(tapBack), for: .touchUpInside)
         topBar.addSubview(backButton)
 
@@ -265,16 +265,21 @@ final class ReaderViewController: UIViewController {
         pageLabel.textColor = .secondaryLabel
         bottomBar.addSubview(pageLabel)
 
-        for (button, title, action) in [
-            (chapterButton, "目录", #selector(showChapters)),
-            (bookmarkButton, "书签", #selector(showMarks)),
-            (speakButton, "朗读", #selector(toggleSpeech)),
-            (autoButton, "自动", #selector(toggleAutoRead)),
-            (searchButton, "搜索", #selector(showSearch)),
-            (settingsButton, "设置", #selector(showSettings))
+        for (button, symbol, action) in [
+            (chapterButton, "list.bullet", #selector(showChapters)),
+            (searchButton, "magnifyingglass", #selector(showSearch)),
+            (bookmarkButton, "bookmark", #selector(showMarks)),
+            (speakButton, "headphones", #selector(toggleSpeech))
         ] {
-            button.setTitle(title, for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: 13)
+            button.setImage(UIImage(systemName: symbol), for: .normal)
+            button.addTarget(self, action: action, for: .touchUpInside)
+            topBar.addSubview(button)
+        }
+        for (button, symbol, action) in [
+            (autoButton, "play.circle", #selector(toggleAutoRead)),
+            (settingsButton, "a.square.fill", #selector(showSettings))
+        ] {
+            button.setImage(UIImage(systemName: symbol), for: .normal)
             button.addTarget(self, action: action, for: .touchUpInside)
             bottomBar.addSubview(button)
         }
@@ -298,18 +303,17 @@ final class ReaderViewController: UIViewController {
         bottomBar.frame = CGRect(x: 0, y: view.bounds.height - bottom - h,
                                  width: view.bounds.width, height: bottom + h)
 
-        backButton.frame = CGRect(x: 4, y: top, width: 70, height: h)
-        titleLabel.frame = CGRect(x: 78, y: top, width: max(0, view.bounds.width - 88), height: h)
-
-        let bw: CGFloat = 36
+        let bw: CGFloat = 40
         let by = view.bounds.height - bottom - h
-        settingsButton.frame = CGRect(x: view.bounds.width - bw, y: by, width: bw, height: h)
-        searchButton.frame = CGRect(x: view.bounds.width - bw * 2, y: by, width: bw, height: h)
-        autoButton.frame = CGRect(x: view.bounds.width - bw * 3, y: by, width: bw, height: h)
-        speakButton.frame = CGRect(x: view.bounds.width - bw * 4, y: by, width: bw, height: h)
-        bookmarkButton.frame = CGRect(x: view.bounds.width - bw * 5, y: by, width: bw, height: h)
-        chapterButton.frame = CGRect(x: view.bounds.width - bw * 6, y: by, width: bw, height: h)
-        pageLabel.frame = CGRect(x: 16, y: by, width: max(0, view.bounds.width - bw * 6 - 24), height: h)
+        backButton.frame = CGRect(x: 8, y: top + 4, width: 36, height: 36)
+        titleLabel.frame = .zero
+
+        for (i, b) in [chapterButton, searchButton, bookmarkButton, speakButton].enumerated() {
+            b.frame = CGRect(x: view.bounds.width - 8 - CGFloat(i + 1) * bw, y: top, width: bw, height: h)
+        }
+        settingsButton.frame = CGRect(x: view.bounds.width - bw, y: 0, width: bw, height: h)
+        autoButton.frame = CGRect(x: view.bounds.width - bw * 2, y: 0, width: bw, height: h)
+        pageLabel.frame = CGRect(x: 16, y: 0, width: max(0, view.bounds.width - bw * 2 - 24), height: h)
     }
 
     private func applyTheme() {
@@ -325,6 +329,9 @@ final class ReaderViewController: UIViewController {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
+        backButton.layer.cornerRadius = 18
+        backButton.layer.borderWidth = 1
+        backButton.layer.borderColor = fg.withAlphaComponent(0.2).cgColor
         scrollView?.backgroundColor = bg
 
         if let data = ReaderBackgroundStore.shared.imageData, let image = UIImage(data: data) {
@@ -459,7 +466,7 @@ final class ReaderViewController: UIViewController {
         let hasBookmark = bookmarks.exists(bookId: viewModel.book.id,
                                            chapterIndex: currentChapter,
                                            charOffset: currentPageStartOffset)
-        bookmarkButton.setTitle(hasBookmark ? "已书签" : "书签", for: .normal)
+        bookmarkButton.setImage(UIImage(systemName: hasBookmark ? "bookmark.fill" : "bookmark"), for: .normal)
     }
 
     private var currentPageStartOffset: Int {
@@ -1040,7 +1047,7 @@ final class ReaderViewController: UIViewController {
     private func startAutoRead() {
         guard hasNextPage else { return }
         isAutoReading = true
-        autoButton.setTitle("暂停", for: .normal)
+        autoButton.setImage(UIImage(systemName: "pause.circle"), for: .normal)
         scheduleAutoReadTimer()
     }
 
@@ -1048,7 +1055,7 @@ final class ReaderViewController: UIViewController {
         isAutoReading = false
         autoReadTimer?.invalidate()
         autoReadTimer = nil
-        autoButton.setTitle("自动", for: .normal)
+        autoButton.setImage(UIImage(systemName: "play.circle"), for: .normal)
     }
 
     private func scheduleAutoReadTimer() {
@@ -1171,7 +1178,7 @@ final class ReaderViewController: UIViewController {
         }
         speech.onFinishUtterance = { [weak self] in self?.advanceForSpeech() }
         speechActive = true
-        speakButton.setTitle("停止", for: .normal)
+        speakButton.setImage(UIImage(systemName: "stop.circle"), for: .normal)
         scheduleSpeechTimer()
         speakCurrentPage()
     }
@@ -1200,7 +1207,7 @@ final class ReaderViewController: UIViewController {
         speechTimer = nil
         speech.stop()
         speech.onFinishUtterance = nil
-        speakButton.setTitle("朗读", for: .normal)
+        speakButton.setImage(UIImage(systemName: "headphones"), for: .normal)
     }
 
     private func advanceForSpeech() {
