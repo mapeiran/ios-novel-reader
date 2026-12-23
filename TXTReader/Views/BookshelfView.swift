@@ -23,6 +23,12 @@ struct BookshelfView: View {
     @State private var detailBook: Book?
     @State private var tagFilter: String?
 
+    private var importTypes: [UTType] {
+        var types: [UTType] = [.plainText, .text, .epub, .html]
+        if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
+        return types
+    }
+
     private var displayedBooks: [Book] {
         var list = library.books
         let kw = searchText.trimmingCharacters(in: .whitespaces)
@@ -73,7 +79,7 @@ struct BookshelfView: View {
                     }
                 }
             }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.plainText, .text, .epub, .html], allowsMultipleSelection: true) { result in
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: importTypes, allowsMultipleSelection: true) { result in
                 handleImport(result)
             }
             .overlay {
