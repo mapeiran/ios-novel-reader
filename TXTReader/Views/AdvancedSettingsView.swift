@@ -24,7 +24,7 @@ struct AdvancedSettingsView: View {
             }
             Section("功能设置") {
                 NavigationLink { ImportSettingsView() } label: { Label("导入设置", systemImage: "square.and.arrow.down") }
-                NavigationLink { SettingsView() } label: { Label("解压设置", systemImage: "archivebox") }
+                NavigationLink { ZipSettingsView() } label: { Label("解压设置", systemImage: "archivebox") }
             }
         }
         .scrollContentBackground(.hidden)
@@ -168,6 +168,28 @@ struct HighlightSettingsView: View {
             }
         }
         .navigationTitle("划线设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 解压设置（只读信息页）
+struct ZipSettingsView: View {
+    var body: some View {
+        Form {
+            Section("Zip 解压引擎") {
+                HStack {
+                    Text("Zip 解压引擎")
+                    Spacer()
+                    Text("引擎1（标准）").foregroundColor(.secondary)
+                }
+            }
+            Section {
+                Text("支持 .zip 导入；加密压缩包（ZipCrypto）会提示输入密码。")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .navigationTitle("解压设置")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
