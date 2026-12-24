@@ -273,57 +273,72 @@ struct LibraryHubView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("下载") {
-                    NavigationLink { MyDownloadsView() } label: { hubRow("我的下载", "arrow.down.circle") }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("书库")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundColor(palette.textPrimary)
+                        .padding(.top, 4)
+
+                    hubGroup("下载") {
+                        NavigationLink { MyDownloadsView() } label: { hubRow("我的下载", "arrow.down.circle", "") }
+                    }
+                    hubGroup("导入") {
+                        NavigationLink { ICloudView() } label: { hubRow("从 iCloud 导入", "icloud.and.arrow.down", "") }
+                        NavigationLink { WebDAVHomeView() } label: { hubRow("WebDAV 服务", "wifi", "") }
+                        NavigationLink { OPDSHomeView() } label: { hubRow("OPDS 书库", "globe", "") }
+                    }
+                    hubGroup("内容") {
+                        NavigationLink { NotesListView() } label: { hubRow("笔记", "note.text", "\(noteStore.notes.count + highlightStore.highlights.count)") }
+                        NavigationLink { ReadingStatsDetailView() } label: { hubRow("统计详情", "chart.bar", "") }
+                        NavigationLink { ReadingReportView() } label: { hubRow("年度阅读报告", "calendar", "") }
+                    }
+                    hubGroup("资源") {
+                        NavigationLink { FilesView() } label: { hubRow("文件", "doc", "\(library.books.count)") }
+                        NavigationLink { CategoryManagementView() } label: { hubRow("分类", "folder", "\(categoryStore.categories.count)") }
+                        NavigationLink { TagListView() } label: { hubRow("标签", "tag", "\(library.allTags.count)") }
+                        NavigationLink { AuthorListView() } label: { hubRow("作者", "person", "\(authorCount)") }
+                        NavigationLink { FontSettingsView() } label: { hubRow("字体", "a.square.fill", "") }
+                        NavigationLink { ThemeManagerView() } label: { hubRow("阅读主题", "paintbrush", "") }
+                    }
+                    hubGroup("其他") {
+                        NavigationLink { TrashView() } label: { hubRow("回收站", "trash", "\(library.trash.count)") }
+                    }
+                    hubGroup("工具") {
+                        NavigationLink { TXToolsView() } label: { hubRow("TXT 工具", "wrench.and.screwdriver", "") }
+                        NavigationLink { BookMergeView() } label: { hubRow("书籍合并", "arrow.triangle.merge", "") }
+                        NavigationLink { ThemeEditorView(original: nil) } label: { hubRow("新建主题", "plus.circle", "") }
+                    }
                 }
-                Section("导入") {
-                    NavigationLink { ICloudView() } label: { hubRow("从 iCloud 导入", "icloud.and.arrow.down") }
-                    NavigationLink { WebDAVHomeView() } label: { hubRow("WebDAV 服务", "wifi") }
-                    NavigationLink { OPDSHomeView() } label: { hubRow("OPDS 书库", "globe") }
-                }
-                Section("内容") {
-                    NavigationLink { NotesListView() } label: { hubRowCount("笔记", "note.text", noteStore.notes.count + highlightStore.highlights.count) }
-                    NavigationLink { ReadingStatsDetailView() } label: { hubRow("统计详情", "chart.bar") }
-                    NavigationLink { ReadingReportView() } label: { hubRow("年度阅读报告", "calendar") }
-                }
-                Section("资源") {
-                    NavigationLink { FilesView() } label: { hubRowCount("文件", "doc", library.books.count) }
-                    NavigationLink { CategoryManagementView() } label: { hubRowCount("分类", "folder", categoryStore.categories.count) }
-                    NavigationLink { TagListView() } label: { hubRowCount("标签", "tag", library.allTags.count) }
-                    NavigationLink { AuthorListView() } label: { hubRowCount("作者", "person", authorCount) }
-                    NavigationLink { FontSettingsView() } label: { hubRow("字体", "a.square.fill") }
-                    NavigationLink { ThemeManagerView() } label: { hubRow("阅读主题", "paintbrush") }
-                }
-                Section("其他") {
-                    NavigationLink { TrashView() } label: { hubRowCount("回收站", "trash", library.trash.count) }
-                }
-                Section("工具") {
-                    NavigationLink { TXToolsView() } label: { hubRow("TXT 工具", "wrench.and.screwdriver") }
-                    NavigationLink { BookMergeView() } label: { hubRow("书籍合并", "arrow.triangle.merge") }
-                    NavigationLink { ThemeEditorView(original: nil) } label: { hubRow("新建主题", "plus.circle") }
-                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 30)
             }
-            .scrollContentBackground(.hidden)
             .background(palette.background.ignoresSafeArea())
-            .navigationTitle("书库")
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
-    private func hubRow(_ title: String, _ icon: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).foregroundColor(palette.brand).frame(width: 24)
-            Text(title).foregroundColor(palette.textPrimary)
+    @ViewBuilder
+    private func hubGroup<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 13)).foregroundColor(palette.textTertiary).padding(.leading, 4)
+            VStack(spacing: 0) { content() }
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
-    private func hubRowCount(_ title: String, _ icon: String, _ count: Int) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).foregroundColor(palette.brand).frame(width: 24)
-            Text(title).foregroundColor(palette.textPrimary)
+    private func hubRow(_ title: String, _ icon: String, _ count: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).foregroundColor(palette.brand).font(.system(size: 15)).frame(width: 22)
+            Text(title).font(.system(size: 16)).foregroundColor(palette.textPrimary)
             Spacer()
-            Text("\(count)").foregroundColor(palette.textTertiary)
+            if !count.isEmpty { Text(count).font(.system(size: 14)).foregroundColor(palette.textTertiary) }
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundColor(palette.textTertiary.opacity(0.6))
         }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) { Rectangle().fill(palette.divider.opacity(0.35)).frame(height: 0.5).padding(.leading, 48) }
     }
 }
 
@@ -338,31 +353,75 @@ struct MeHubView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    NavigationLink { AboutView() } label: { Label("专业版", systemImage: "crown") }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("我的")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundColor(palette.textPrimary)
+                        .padding(.top, 4)
+
+                    NavigationLink { AboutView() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "crown").foregroundColor(palette.brand).font(.system(size: 18))
+                            Text("专业版").font(.system(size: 17, weight: .semibold)).foregroundColor(palette.textPrimary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundColor(palette.textTertiary.opacity(0.6))
+                        }
+                        .padding(16)
+                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+
+                    meGroup("设置") {
+                        NavigationLink { AppThemeSettingsView() } label: { meRow("外观设置", "paintpalette") }
+                        NavigationLink { ReaderSettingsContent().navigationTitle("阅读设置") } label: { meRow("阅读设置", "text.book.closed") }
+                        NavigationLink { SettingsView() } label: { meRow("软件设置", "gear") }
+                        NavigationLink { AdvancedSettingsView() } label: { meRow("高级设置", "slider.horizontal.3", pro: true) }
+                    }
+                    meGroup("系统") {
+                        NavigationLink { SettingsView() } label: { meRow("备份与恢复", "arrow.triangle.2.circlepath") }
+                        NavigationLink { StorageCleanView() } label: { meRow("存储空间整理", "internaldrive") }
+                        NavigationLink { ReadingReportView() } label: { meRow("年度阅读报告", "calendar") }
+                    }
+                    meGroup("其它") {
+                        NavigationLink { LabView() } label: { meRow("实验室", "flask") }
+                        NavigationLink { ReadingStatsDetailView() } label: { meRow("阅读统计", "chart.bar") }
+                        NavigationLink { AboutView() } label: { meRow("关于", "info.circle") }
+                    }
                 }
-                Section("设置") {
-                    NavigationLink { AppThemeSettingsView() } label: { Label("外观设置", systemImage: "paintpalette") }
-                    NavigationLink { ReaderSettingsContent().navigationTitle("阅读设置") } label: { Label("阅读设置", systemImage: "text.book.closed") }
-                    NavigationLink { SettingsView() } label: { Label("软件设置", systemImage: "gear") }
-                    NavigationLink { AdvancedSettingsView() } label: { Label("高级设置", systemImage: "slider.horizontal.3") }
-                }
-                Section("系统") {
-                    NavigationLink { SettingsView() } label: { Label("备份与恢复", systemImage: "arrow.triangle.2.circlepath") }
-                    NavigationLink { StorageCleanView() } label: { Label("存储空间整理", systemImage: "internaldrive") }
-                    NavigationLink { ReadingReportView() } label: { Label("年度阅读报告", systemImage: "calendar") }
-                }
-                Section("其它") {
-                    NavigationLink { LabView() } label: { Label("实验室", systemImage: "flask") }
-                    NavigationLink { ReadingStatsDetailView() } label: { Label("阅读统计", systemImage: "chart.bar") }
-                    NavigationLink { AboutView() } label: { Label("关于", systemImage: "info.circle") }
-                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 30)
             }
-            .scrollContentBackground(.hidden)
             .background(palette.background.ignoresSafeArea())
-            .navigationTitle("我的")
+            .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    @ViewBuilder
+    private func meGroup<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 13)).foregroundColor(palette.textTertiary).padding(.leading, 4)
+            VStack(spacing: 0) { content() }
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+        }
+    }
+
+    private func meRow(_ title: String, _ icon: String, pro: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).foregroundColor(palette.brand).font(.system(size: 15)).frame(width: 22)
+            Text(title).font(.system(size: 16)).foregroundColor(palette.textPrimary)
+            Spacer()
+            if pro {
+                Text("PRO").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(palette.brand, in: Capsule())
+            }
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundColor(palette.textTertiary.opacity(0.6))
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) { Rectangle().fill(palette.divider.opacity(0.35)).frame(height: 0.5).padding(.leading, 48) }
     }
 }
 
