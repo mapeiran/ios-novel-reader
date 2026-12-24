@@ -155,11 +155,13 @@ struct ReadingoShellView: View {
             }
             .buttonStyle(.plain)
 
-            if settings.topBarDropdownStyle == "传统样式" {
-                Button { showMoreLegacy = true } label: { moreButtonLabel }
-                    .buttonStyle(.plain)
-            } else {
-                Menu { shelfMoreMenuItems } label: { moreButtonLabel }
+            if settings.shelfTopRightMenu != "关闭" {
+                if settings.topBarDropdownStyle == "传统样式" {
+                    Button { showMoreLegacy = true } label: { moreButtonLabel }
+                        .buttonStyle(.plain)
+                } else {
+                    Menu { shelfMoreMenuItems } label: { moreButtonLabel }
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -200,6 +202,13 @@ struct ReadingoShellView: View {
 
     @ViewBuilder
     private var shelfMoreMenuItems: some View {
+        if settings.shelfTopRightMenu == "关闭" {
+            EmptyView()
+        } else if settings.shelfTopRightMenu == "精简" {
+            Button { NotificationCenter.default.post(name: .readingoImportBooks, object: nil) } label: { Label("导入图书", systemImage: "plus") }
+            Button { NotificationCenter.default.post(name: .readingoShelfSelect, object: nil) } label: { Label("选择", systemImage: "checkmark.circle") }
+            Button { NotificationCenter.default.post(name: .readingoOpenCategoryManager, object: nil) } label: { Label("分类管理", systemImage: "folder") }
+        } else {
         Button { NotificationCenter.default.post(name: .readingoImportBooks, object: nil) } label: { Label("导入图书", systemImage: "plus") }
         Button { NotificationCenter.default.post(name: .readingoShelfSelect, object: nil) } label: { Label("选择", systemImage: "checkmark.circle") }
         Button { NotificationCenter.default.post(name: .readingoOpenCategoryManager, object: nil) } label: { Label("分类管理", systemImage: "folder") }
@@ -222,6 +231,8 @@ struct ReadingoShellView: View {
                 Button(s.rawValue) { NotificationCenter.default.post(name: .readingoSetShelfSort, object: s.rawValue) }
             }
         }
+        }
+
     }
 }
 

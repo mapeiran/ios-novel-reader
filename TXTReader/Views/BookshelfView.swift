@@ -885,6 +885,13 @@ struct BookshelfView: View {
 
     @ViewBuilder
     private func contextMenu(_ book: Book) -> some View {
+        if settings.shelfLongPressMenu == "关闭" {
+            EmptyView()
+        } else if settings.shelfLongPressMenu == "精简" {
+            Button { readingBook = book } label: { Label("阅读", systemImage: "book") }
+            Button { library.toggleFavorite(book) } label: { Label(book.isFavorite ? "取消收藏" : "收藏", systemImage: "star") }
+            Button(role: .destructive) { library.delete(book) } label: { Label("删除", systemImage: "trash") }
+        } else {
         Button { readingBook = book } label: { Label("阅读", systemImage: "book") }
         Button { detailBook = book } label: { Label("详情", systemImage: "info.circle") }
         Button { togglePin(book) } label: {
@@ -900,6 +907,8 @@ struct BookshelfView: View {
         }
         Divider()
         Button(role: .destructive) { library.delete(book) } label: { Label("删除", systemImage: "trash") }
+        }
+
     }
 
     private var emptyState: some View {

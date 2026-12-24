@@ -124,6 +124,7 @@ struct ThemeManagerView: View {
         }
         do {
             let count = try store.importThemes(from: data)
+            if settings.themeApplyOnImport, let t = store.customThemes.last { settings.themeKey = t.key }
             message = "已从分享码导入 \(count) 个主题"
             shareCode = ""
         } catch {
@@ -139,6 +140,7 @@ struct ThemeManagerView: View {
         }
         do {
             let count = try store.importThemes(from: data)
+            if settings.themeApplyOnImport, let t = store.customThemes.last { settings.themeKey = t.key }
             message = "已从加密分享码导入 \(count) 个主题"
             shareCode = ""
         } catch {
@@ -163,6 +165,7 @@ struct ThemeManagerView: View {
             do {
                 let data = try Data(contentsOf: url)
                 let count = try store.importThemes(from: data)
+                if settings.themeApplyOnImport, let t = store.customThemes.last { settings.themeKey = t.key }
                 message = "已导入 \(count) 个主题"
             } catch {
                 message = "导入失败：\(error.localizedDescription)"

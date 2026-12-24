@@ -112,7 +112,7 @@ struct ReaderMarksView: View {
                             if !note.quote.isEmpty {
                                 Text(note.quote).font(.caption).foregroundColor(.secondary).lineLimit(2)
                             }
-                            Text(note.comment)
+                            Text(note.comment).underline(settings.noteListUnderline)
                             Text(note.createdAt, style: .date).font(.caption2).foregroundColor(.secondary)
                         }
                     }

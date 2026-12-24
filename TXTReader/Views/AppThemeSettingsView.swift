@@ -73,6 +73,10 @@ struct AppThemeSettingsView: View {
         if let font = store.associatedFonts[theme.id], !font.isEmpty {
             settings.fontName = font
         }
+        if settings.themeUseAssociatedReaderTheme {
+            let key = scheme == .dark ? settings.themeNightReaderTheme : settings.themeDayReaderTheme
+            if !key.isEmpty { settings.themeKey = key }
+        }
     }
 
     var body: some View {
