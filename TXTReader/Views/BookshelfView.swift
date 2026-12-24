@@ -49,9 +49,10 @@ struct BookshelfView: View {
     @State private var filterSize = "全部"
     @State private var filterFormat = "全部"
     @State private var filterWordCount = "全部"
+    @State private var filterRating = "全部"
 
     private var hasExtraFilters: Bool {
-        filterProgress != "全部" || filterSize != "全部" || filterFormat != "全部" || filterWordCount != "全部"
+        filterProgress != "全部" || filterSize != "全部" || filterFormat != "全部" || filterWordCount != "全部" || filterRating != "全部"
     }
     @State private var detailBook: Book?
     @State private var tagFilter: String?
@@ -135,6 +136,11 @@ struct BookshelfView: View {
                     ops.append(filterWordCount == "小于10万" ? b.totalChars < 100_000
                                : (filterWordCount == "10-50万" ? (b.totalChars >= 100_000 && b.totalChars <= 500_000)
                                   : (filterWordCount == "大于50万" ? b.totalChars > 500_000 : true)))
+                }
+                if filterRating != "全部" {
+                    let need: Int = filterRating == "5星" ? 5
+                        : (filterRating == "4星及以上" ? 4 : (filterRating == "3星及以上" ? 3 : (filterRating == "2星及以上" ? 2 : 1)))
+                    ops.append((b.rating ?? 0) >= need)
                 }
                 if ops.isEmpty { return true }
                 return filterConditionMode == "任一条件" ? ops.contains(true) : ops.allSatisfy { $0 }
@@ -265,6 +271,7 @@ struct BookshelfView: View {
                                  filterFormat: $filterFormat,
                                  filterWordCount: $filterWordCount,
                                  filterConditionMode: $filterConditionMode,
+                                 filterRating: $filterRating,
                                  quickFilter: $quickFilter)
             }
             .onAppear {

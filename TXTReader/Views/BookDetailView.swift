@@ -102,6 +102,31 @@ struct BookDetailView: View {
                         .frame(minHeight: 70)
                 }
 
+                Section("评分") {
+                    HStack(spacing: 8) {
+                        ForEach(1...5, id: \.self) { i in
+                            Button {
+                                var nb = book
+                                nb.rating = (book.rating == i) ? nil : i
+                                book = nb
+                                library.update(nb)
+                            } label: {
+                                Image(systemName: i <= (book.rating ?? 0) ? "star.fill" : "star")
+                                    .font(.system(size: 22))
+                                    .foregroundColor(i <= (book.rating ?? 0) ? .yellow : palette.textTertiary)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Spacer()
+                        if book.rating != nil {
+                            Button("清除") {
+                                var nb = book; nb.rating = nil; book = nb; library.update(nb)
+                            }
+                            .font(.system(size: 12)).foregroundColor(palette.textSecondary)
+                        }
+                    }
+                }
+
                 Section("标签") {
                     if book.tags.isEmpty {
                         Text("暂无标签").foregroundColor(.secondary)

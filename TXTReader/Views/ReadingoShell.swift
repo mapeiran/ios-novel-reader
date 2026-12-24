@@ -601,8 +601,8 @@ struct ShelfSearchSheet: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(book.title).font(.system(size: 16, weight: .medium)).foregroundColor(palette.textPrimary).lineLimit(2)
                                 HStack(spacing: 2) {
-                                    ForEach(0..<5, id: \.self) { _ in
-                                        Image(systemName: "star.fill").font(.system(size: 9)).foregroundColor(palette.brand.opacity(0.3))
+                                    ForEach(1...5, id: \.self) { i in
+                                        Image(systemName: "star.fill").font(.system(size: 9)).foregroundColor(i <= (book.rating ?? 0) ? palette.brand.opacity(0.8) : palette.brand.opacity(0.3))
                                     }
                                 }
                                 HStack(spacing: 6) {

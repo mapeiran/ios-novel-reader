@@ -15,11 +15,13 @@ struct ShelfFilterPanel: View {
     @Binding var filterFormat: String
     @Binding var filterWordCount: String
     @Binding var filterConditionMode: String
+    @Binding var filterRating: String
     @Binding var quickFilter: String
 
     @State private var tab = 0
     @State private var showCategoryManager = false
-    @State private var dialogField: String?
+    @State private var condItem: CondSheetItem?
+    @State private var condSelection = ""
 
     private let tabNames = ["分类", "标签", "作者", "筛选"]
 
@@ -40,7 +42,7 @@ struct ShelfFilterPanel: View {
     private var hasAnyFilter: Bool {
         if case .all = categoryFilter {} else { return true }
         return tagFilter != nil || authorFilter != nil
-            || filterProgress != "全部" || filterSize != "全部" || filterFormat != "全部" || filterWordCount != "全部"
+            || filterProgress != "全部" || filterSize != "全部" || filterFormat != "全部" || filterWordCount != "全部" || filterRating != "全部"
             || !quickFilter.isEmpty
     }
 
@@ -52,6 +54,7 @@ struct ShelfFilterPanel: View {
         filterSize = "全部"
         filterFormat = "全部"
         filterWordCount = "全部"
+        filterRating = "全部"
         quickFilter = ""
         filterConditionMode = "全部满足"
     }
@@ -77,8 +80,12 @@ struct ShelfFilterPanel: View {
             .background(palette.background.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showCategoryManager) { NavigationStack { CategoryManagementView() } }
-            .confirmationDialog(dialogField ?? "", isPresented: Binding(get: { dialogField != nil }, set: { if !$0 { dialogField = nil } }), titleVisibility: .visible) {
-                dialogOptions
+            .sheet(item: $condItem) { item in
+                ConditionPickerSheet(title: item.title, options: item.options, selection: $condSelection) {
+                    applyCond(item.field)
+                }
+                .presentationDetents([.height(340)])
+                .presentationDragIndicator(.visible)
             }
         }
     }
@@ -221,10 +228,11 @@ struct ShelfFilterPanel: View {
                 conditionRow("分类", categoryFilter == .all ? "设置条件" : categoryDisplayLabel) { tab = 0 }
                 conditionRow("标签", tagFilter ?? "设置条件") { tab = 1 }
                 conditionRow("作者", authorFilter ?? "设置条件") { tab = 2 }
-                conditionRow("进度", filterProgress == "全部" ? "设置条件" : filterProgress) { dialogField = "进度" }
-                conditionRow("大小", filterSize == "全部" ? "设置条件" : filterSize) { dialogField = "大小" }
-                conditionRow("字数", filterWordCount == "全部" ? "设置条件" : filterWordCount) { dialogField = "字数" }
-                conditionRow("格式", filterFormat == "全部" ? "设置条件" : filterFormat) { dialogField = "格式" }
+                conditionRow("进度", filterProgress == "全部" ? "设置条件" : filterProgress) { openCond("进度") }
+                conditionRow("大小", filterSize == "全部" ? "设置条件" : filterSize) { openCond("大小") }
+                conditionRow("字数", filterWordCount == "全部" ? "设置条件" : filterWordCount) { openCond("字数") }
+                conditionRow("格式", filterFormat == "全部" ? "设置条件" : filterFormat) { openCond("格式") }
+                conditionRow("评分", filterRating == "全部" ? "设置条件" : filterRating) { openCond("评分") }
             }
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
 
@@ -253,35 +261,100 @@ struct ShelfFilterPanel: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder
-    private var dialogOptions: some View {
-        switch dialogField {
-        case "进度":
-            ForEach(["未读", "在读", "已读完"], id: \.self) { v in
-                Button(v) { filterProgress = v; dialogField = nil }
-            }
-            Button("清除") { filterProgress = "全部"; dialogField = nil }
-            Button("取消", role: .cancel) { dialogField = nil }
-        case "大小":
-            ForEach(["小于1MB", "1-5MB", "大于5MB"], id: \.self) { v in
-                Button(v) { filterSize = v; dialogField = nil }
-            }
-            Button("清除") { filterSize = "全部"; dialogField = nil }
-            Button("取消", role: .cancel) { dialogField = nil }
-        case "字数":
-            ForEach(["小于10万", "10-50万", "大于50万"], id: \.self) { v in
-                Button(v) { filterWordCount = v; dialogField = nil }
-            }
-            Button("清除") { filterWordCount = "全部"; dialogField = nil }
-            Button("取消", role: .cancel) { dialogField = nil }
-        case "格式":
-            ForEach(["TXT", "EPUB", "DOCX", "HTML"], id: \.self) { v in
-                Button(v) { filterFormat = v; dialogField = nil }
-            }
-            Button("清除") { filterFormat = "全部"; dialogField = nil }
-            Button("取消", role: .cancel) { dialogField = nil }
-        default:
-            Button("取消", role: .cancel) { dialogField = nil }
+    private func openCond(_ field: String) {
+        switch field {
+        case "进度": condSelection = filterProgress
+        case "大小": condSelection = filterSize
+        case "字数": condSelection = filterWordCount
+        case "格式": condSelection = filterFormat
+        case "评分": condSelection = filterRating
+        default: condSelection = "全部"
         }
+        condItem = CondSheetItem(field: field, title: condTitle(field), options: condOptions(field))
+    }
+
+    private func condTitle(_ field: String) -> String {
+        switch field {
+        case "进度": return "选择阅读进度"
+        case "大小": return "选择文件大小"
+        case "字数": return "选择字数"
+        case "格式": return "选择格式"
+        case "评分": return "选择评分"
+        default: return "选择"
+        }
+    }
+
+    private func condOptions(_ field: String) -> [String] {
+        switch field {
+        case "进度": return ["未读", "在读", "已读完", "全部"]
+        case "大小": return ["小于1MB", "1-5MB", "大于5MB", "全部"]
+        case "字数": return ["小于10万", "10-50万", "大于50万", "全部"]
+        case "格式": return ["TXT", "EPUB", "DOCX", "HTML", "全部"]
+        case "评分": return ["5星", "4星及以上", "3星及以上", "2星及以上", "全部"]
+        default: return ["全部"]
+        }
+    }
+
+    private func applyCond(_ field: String) {
+        switch field {
+        case "进度": filterProgress = condSelection
+        case "大小": filterSize = condSelection
+        case "字数": filterWordCount = condSelection
+        case "格式": filterFormat = condSelection
+        case "评分": filterRating = condSelection
+        default: break
+        }
+        condItem = nil
+    }
+}
+
+struct CondSheetItem: Identifiable {
+    let id = UUID()
+    let field: String
+    let title: String
+    let options: [String]
+}
+
+struct ConditionPickerSheet: View {
+    let title: String
+    let options: [String]
+    @Binding var selection: String
+    var onConfirm: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.appPalette) private var palette
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text(title).font(.system(size: 18, weight: .semibold)).foregroundColor(palette.textPrimary).padding(.top, 18)
+            HStack(spacing: 5) {
+                ForEach(options, id: \.self) { o in
+                    Button { selection = o } label: {
+                        Text(o)
+                            .font(.system(size: 12, weight: selection == o ? .semibold : .regular))
+                            .foregroundColor(selection == o ? .white : palette.textPrimary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(selection == o ? palette.brand : palette.surface, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                Button { dismiss() } label: {
+                    Text("取消").font(.system(size: 16)).foregroundColor(palette.textSecondary)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
+                }.buttonStyle(.plain)
+                Button { onConfirm(); dismiss() } label: {
+                    Text("确定").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(palette.brand, in: RoundedRectangle(cornerRadius: 12))
+                }.buttonStyle(.plain)
+            }
+            .padding(.bottom, 12)
+        }
+        .padding(.horizontal, 16)
+        .background(palette.background.ignoresSafeArea())
     }
 }
