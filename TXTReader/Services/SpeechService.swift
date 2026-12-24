@@ -40,16 +40,24 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("zh") }
     }
 
-    func speak(_ text: String, rate: Float = 0.5, voiceID: String = "") {
+    func speak(_ text: String, rate: Float = 0.5, voiceID: String = "", pitch: Float = 1.0) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         if ReaderSettings.shared.ttsProvider == "系统语音" {
-            speakSystem(text, rate: rate, voiceID: voiceID)
+            configureSession()
+            speakSystem(text, rate: rate, voiceID: voiceID, pitch: pitch)
         } else {
             speakRemote(text, rate: rate)
         }
     }
 
-    private func speakSystem(_ text: String, rate: Float, voiceID: String) {
+    private func configureSession() {
+        let session = AVAudioSession.sharedInstance()
+        let opts: AVAudioSession.CategoryOptions = ReaderSettings.shared.ttsAudioMode == "混合" ? [.mixWithOthers] : []
+        try? session.setCategory(.playback, mode: .spokenAudio, options: opts)
+        try? session.setActive(true)
+    }
+
+    private func speakSystem(_ text: String, rate: Float, voiceID: String, pitch: Float = 1.0) {
         isRemote = false
         remoteTask?.cancel(); remoteTask = nil
         audioPlayer?.stop(); audioPlayer = nil
@@ -61,6 +69,7 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
         }
         utterance.rate = rate
+        utterance.pitchMultiplier = min(max(pitch, 0.5), 2.0)
         synthesizer.speak(utterance)
         isSpeaking = true
         isPaused = false

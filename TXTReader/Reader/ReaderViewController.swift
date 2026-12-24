@@ -1466,22 +1466,16 @@ final class ReaderViewController: UIViewController {
     }
 
     @objc private func toggleSpeech() {
-        if speech.isSpeaking || speechActive {
-            stopSpeech()
-            return
-        }
-        speech.onFinishUtterance = { [weak self] in self?.advanceForSpeech() }
-        speech.onError = { [weak self] message in
-            guard let self else { return }
-            self.stopSpeech()
-            let alert = UIAlertController(title: "听书失败", message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
-            self.present(alert, animated: true)
-        }
-        speechActive = true
-        updateSpeakButton()
-        scheduleSpeechTimer()
-        speakCurrentPage()
+        if speech.isSpeaking || speechActive { stopSpeech() }
+        let root = ListeningView(book: viewModel.book,
+                                 viewModel: viewModel,
+                                 initialChapter: currentChapter,
+                                 initialOffset: currentPageStartOffset,
+                                 onLocate: { [weak self] offset in self?.jumpTo(offset: offset) },
+                                 onClose: { [weak self] in self?.dismiss(animated: true) })
+        let host = UIHostingController(rootView: root)
+        host.modalPresentationStyle = .fullScreen
+        present(host, animated: true)
     }
 
     private func speakCurrentPage() {
