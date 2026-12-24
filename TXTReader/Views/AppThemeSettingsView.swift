@@ -44,7 +44,7 @@ final class AppThemeStore: ObservableObject {
     }
 
     init() {
-        selectedID = UserDefaults.standard.string(forKey: "appThemeID") ?? "default"
+        selectedID = UserDefaults.standard.string(forKey: "appThemeID") ?? "sky"
         associatedFonts = (UserDefaults.standard.dictionary(forKey: "appThemeFonts") as? [String: String]) ?? [:]
     }
 

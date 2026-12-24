@@ -239,8 +239,8 @@ final class ReaderSettings: ObservableObject {
         noteSortOrder = d.string(forKey: "reader.noteSortOrder") ?? "添加时间"
         showReaderRemaining = d.object(forKey: "reader.showReaderRemaining") != nil ? d.bool(forKey: "reader.showReaderRemaining") : true
         readerBottomBarAutoHide = d.bool(forKey: "reader.readerBottomBarAutoHide")
-        shelfCoverCorner = d.bool(forKey: "reader.shelfCoverCorner")
-        shelfCoverShadow = d.bool(forKey: "reader.shelfCoverShadow")
+        shelfCoverCorner = d.object(forKey: "reader.shelfCoverCorner") != nil ? d.bool(forKey: "reader.shelfCoverCorner") : true
+        shelfCoverShadow = d.object(forKey: "reader.shelfCoverShadow") != nil ? d.bool(forKey: "reader.shelfCoverShadow") : true
         showHighlights = d.object(forKey: "reader.showHighlights") != nil ? d.bool(forKey: "reader.showHighlights") : true
         highlightUnderline = d.object(forKey: "reader.highlightUnderline") != nil ? d.bool(forKey: "reader.highlightUnderline") : true
         highlightBackground = d.object(forKey: "reader.highlightBackground") != nil ? d.bool(forKey: "reader.highlightBackground") : true

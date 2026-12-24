@@ -52,7 +52,7 @@ struct ReaderSettingsContent: View {
                     Text("时间").tag("时间"); Text("无").tag("无")
                 }
                 Picker("阅读界面右下角", selection: $settings.readerBottomRight) {
-                    Text("页码").tag("页码"); Text("百分比").tag("百分比"); Text("无").tag("无")
+                    Text("页码").tag("页码"); Text("全文页码").tag("全文页码"); Text("百分比").tag("百分比"); Text("无").tag("无")
                 }
                 Toggle("显示滚动条", isOn: $settings.showScrollBar)
                 Toggle("分页底部对齐", isOn: $settings.bottomAlignedPagination)

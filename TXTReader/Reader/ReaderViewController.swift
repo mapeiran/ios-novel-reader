@@ -75,6 +75,7 @@ final class ReaderViewController: UIViewController {
     private let sliderNextButton = UIButton(type: .system)
     private let headerCenterLabel = UILabel()
     private let footerCenterLabel = UILabel()
+    private var fullBookPageCache: (bookId: UUID, cumulative: [Int])?
     private let cornerTopLeft = UILabel()
     private let cornerBottomLeft = UILabel()
     private let cornerBottomRight = UILabel()
@@ -616,19 +617,44 @@ final class ReaderViewController: UIViewController {
             cornerBottomRight.text = "\(currentPage + 1) / \(total)"
         } else if settings.readerBottomRight == "百分比" {
             cornerBottomRight.text = "\(pct)%"
+        } else if settings.readerBottomRight == "全文页码" {
+            let fp = fullBookPageNumbers()
+            cornerBottomRight.text = "\(fp.0) / \(fp.1)"
         } else {
             cornerBottomRight.text = ""
         }
     }
 
+    private func fullBookPageNumbers() -> (Int, Int) {
+        if fullBookPageCache?.bookId != viewModel.book.id {
+            var cum: [Int] = []
+            var total = 0
+            for i in 0..<viewModel.chapters.count {
+                total += viewModel.buildPages(forChapter: i).count
+                cum.append(total)
+            }
+            fullBookPageCache = (viewModel.book.id, cum)
+        }
+        let cum = fullBookPageCache?.cumulative ?? []
+        let before = currentChapter > 0 && currentChapter - 1 < cum.count ? cum[currentChapter - 1] : 0
+        let total = cum.last ?? 0
+        return (before + currentPage + 1, total)
+    }
+
+    private func remainText(_ secs: Int) -> String {
+        if secs >= 3600 { return "\(secs / 3600)小时\(secs % 3600 / 60)分" }
+        if secs >= 60 { return "\(secs / 60)分" }
+        return "\(secs)秒"
+    }
+
     private func updateSessionLabels(rec: ReadingRecord) {
         let secs = Int(Date().timeIntervalSince(sessionStart))
-        sessionLabel.text = "本次时长：\(secs) 秒"
+        sessionLabel.text = "本次时长\(secs)秒"
         if rec.percent > 0.005 && secs > 0 {
             let remain = Int(Double(secs) * (1 - rec.percent) / rec.percent)
-            remainingLabel.text = "读完剩余：\(remain) 秒"
+            remainingLabel.text = "读完剩余:\(remainText(remain))"
         } else {
-            remainingLabel.text = "读完剩余：-- 秒"
+            remainingLabel.text = "读完剩余:--"
         }
     }
 

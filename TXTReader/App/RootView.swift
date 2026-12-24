@@ -7,11 +7,11 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var lock = AppLockManager.shared
 
-    private var palette: AppPalette { AppPalette(theme: appTheme.theme, dark: colorScheme == .dark) }
+    private var palette: AppPalette { AppPalette(theme: appTheme.theme, dark: false) }
 
     var body: some View {
         ReadingoShellView()
-            .tint(appTheme.theme.color("brand", dark: colorScheme == .dark))
+            .tint(appTheme.theme.color("brand", dark: false))
             .environment(\.appPalette, palette)
             .overlay { if lock.isLocked { LockScreenView() } }
             .onAppear { lock.lockIfNeeded() }

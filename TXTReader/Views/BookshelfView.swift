@@ -185,9 +185,10 @@ struct BookshelfView: View {
                         .frame(maxWidth: .infinity)
                         .clipped()
                 }
-                shelfFilterRow
+                shelfHeaderBar
                 if showCategoryChips || settings.shelfTopShowCategories { categoryChips }
                 shelfTitle
+                shelfSearchField
                 Group {
                     if library.books.isEmpty {
                         emptyState
@@ -519,6 +520,74 @@ struct BookshelfView: View {
         }
     }
 
+    private var shelfHeaderBar: some View {
+        ZStack {
+            shelfFilterRow
+            HStack {
+                Spacer()
+                if settings.shelfTopRightMenu != "关闭" { shelfMoreMenuButton }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var shelfSearchField: some View {
+        Button { NotificationCenter.default.post(name: .readingoOpenShelfSearch, object: nil) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundColor(palette.textSecondary)
+                Text("搜索").foregroundColor(palette.textSecondary)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 16))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(palette.surface, in: Capsule())
+            .overlay(Capsule().stroke(palette.divider.opacity(0.5), lineWidth: 0.5))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var shelfMoreMenuButton: some View {
+        Menu { shelfMoreMenuItems } label: { shelfMoreButtonLabel }
+    }
+
+    private var shelfMoreButtonLabel: some View {
+        Image(systemName: "ellipsis")
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundColor(palette.textPrimary)
+            .frame(width: 34, height: 34)
+            .background(palette.surface, in: Circle())
+            .overlay(Circle().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
+    }
+
+    @ViewBuilder
+    private var shelfMoreMenuItems: some View {
+        Button { NotificationCenter.default.post(name: .readingoImportBooks, object: nil) } label: { Label("导入图书", systemImage: "plus") }
+        Button { NotificationCenter.default.post(name: .readingoShelfSelect, object: nil) } label: { Label("选择", systemImage: "checkmark.circle") }
+        Button { NotificationCenter.default.post(name: .readingoOpenCategoryManager, object: nil) } label: { Label("分类管理", systemImage: "folder") }
+        Button {
+            let k = "shelfShowCategories"
+            UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: k), forKey: k)
+        } label: { Label(UserDefaults.standard.bool(forKey: "shelfShowCategories") ? "书架上显示分类 ✓" : "书架上显示分类", systemImage: "folder.badge.plus") }
+        Button { NotificationCenter.default.post(name: .readingoRandomBook, object: nil) } label: { Label("随机预览", systemImage: "shuffle") }
+        Button {
+            if let t = AppTheme.all.randomElement() { AppThemeStore.shared.selectedID = t.id }
+        } label: { Label("随机主题", systemImage: "paintbrush") }
+        Divider()
+        Section("书架样式") {
+            ForEach(ShelfLayoutMode.allCases) { m in
+                Button(m.rawValue) { NotificationCenter.default.post(name: .readingoSetShelfLayout, object: m.rawValue) }
+            }
+        }
+        Section("文件排序") {
+            ForEach(ShelfSort.allCases) { s in
+                Button(s.rawValue) { NotificationCenter.default.post(name: .readingoSetShelfSort, object: s.rawValue) }
+            }
+        }
+    }
+
     private var shelfFilterRow: some View {
         HStack {
             Spacer()
@@ -566,7 +635,7 @@ struct BookshelfView: View {
 
     private var shelfTitle: some View {
         HStack {
-            Text("书架").font(.system(size: settings.topBarStyle == "传统样式" ? 20 : 28, weight: .bold)).foregroundColor(palette.textPrimary)
+            Text("书架").font(.system(size: settings.topBarStyle == "传统样式" ? 20 : 34, weight: .bold)).foregroundColor(palette.textPrimary)
             Spacer()
         }
         .padding(.horizontal, 16)
@@ -606,27 +675,58 @@ struct BookshelfView: View {
     }
 
     private var grid: some View {
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: settings.shelfGridColumns), spacing: 18) {
-                ForEach(displayedBooks) { book in
-                    gridCell(book)
-                        .overlay(alignment: .topTrailing) {
-                            if selectionMode {
-                                Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
-                                    .font(.title2)
-                                    .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
-                                    .padding(4)
-                                    .background(.thinMaterial, in: Circle())
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: settings.shelfGridColumns), spacing: 18) {
+                    ForEach(displayedBooks) { book in
+                        gridCell(book)
+                            .overlay(alignment: .topTrailing) {
+                                if selectionMode {
+                                    Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                                        .font(.title2)
+                                        .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
+                                        .padding(4)
+                                        .background(.thinMaterial, in: Circle())
+                                }
                             }
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture { handleBookTap(book) }
-                        .contextMenu { contextMenu(book) }
+                            .contentShape(Rectangle())
+                            .onTapGesture { handleBookTap(book) }
+                            .contextMenu { contextMenu(book) }
+                            .id(book.id)
+                    }
                 }
+                .padding(14)
             }
-            .padding(14)
+            .overlay(alignment: .trailing) { alphabetIndex(proxy: proxy) }
         }
         .background(palette.background)
+    }
+
+    private func alphabetLetter(_ book: Book) -> String {
+        if let c = book.title.first {
+            let st = String(c).uppercased()
+            if st >= "A" && st <= "Z" { return st }
+        }
+        return "#"
+    }
+
+    private func alphabetIndex(proxy: ScrollViewProxy) -> some View {
+        let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ#").map(String.init)
+        return VStack(spacing: 1) {
+            ForEach(letters, id: \.self) { L in
+                Button {
+                    if let b = displayedBooks.first(where: { alphabetLetter($0) == L }) {
+                        proxy.scrollTo(b.id, anchor: .top)
+                    }
+                } label: {
+                    Text(L).font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(palette.textTertiary)
+                        .frame(width: 18, height: 14)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.trailing, 2)
     }
 
     private var list: some View {

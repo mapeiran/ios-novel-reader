@@ -39,7 +39,7 @@ struct ReadingoStatsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("统计")
-                        .font(.system(size: settings.topBarStyle == "传统样式" ? 20 : 28, weight: .bold))
+                        .font(.system(size: settings.topBarStyle == "传统样式" ? 20 : 34, weight: .bold))
                         .foregroundColor(palette.textPrimary)
                         .padding(.top, 4)
 
@@ -78,8 +78,20 @@ struct ReadingoStatsView: View {
 
     // MARK: - 总
 
+    private var streakBanner: some View {
+        let days = max(1, store.readingDays)
+        return Text("第 \(days) 天，慢慢熟悉中 🤝")
+            .font(.system(size: 19, weight: .semibold))
+            .foregroundColor(palette.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 14)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
     private var totalContent: some View {
         VStack(alignment: .leading, spacing: 14) {
+            streakBanner
             cardGrid(seconds: store.stats.totalSeconds, docs: store.bookCount,
                      pages: store.stats.totalPages, words: totalWords)
             chart14Card
@@ -156,32 +168,45 @@ struct ReadingoStatsView: View {
         return ["日", "一", "二", "三", "四", "五", "六"][w - 1]
     }
 
+    private var last7: [(key: String, stat: DailyReadingStat)] { Array(last14.suffix(7)) }
+
     private var chart14Card: some View {
-        let maxSec = max(last14.map { $0.stat.seconds }.max() ?? 0, 1)
+        let data = last7
+        let maxSec = max(data.map { $0.stat.seconds }.max() ?? 0, 1)
         return VStack(alignment: .leading, spacing: 8) {
-            Text("最近14天").font(.system(size: 22, weight: .bold)).foregroundColor(palette.textPrimary)
+            Text("最近7天").font(.system(size: 22, weight: .bold)).foregroundColor(palette.textPrimary)
             Text("每日阅读时间").font(.system(size: 14)).foregroundColor(palette.textSecondary)
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(last14.enumerated()), id: \.offset) { _, item in
+            HStack(alignment: .bottom, spacing: 10) {
+                ForEach(Array(data.enumerated()), id: \.offset) { _, item in
                     VStack(spacing: 4) {
                         Spacer(minLength: 0)
                         if item.stat.seconds > 0 {
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(palette.brand.opacity(0.65))
-                                .frame(height: max(2, 120 * item.stat.seconds / maxSec))
+                            Text(minutesLabel(item.stat.seconds))
+                                .font(.system(size: 10)).foregroundColor(palette.textTertiary)
                         }
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(LinearGradient(colors: [Color(red: 0.86, green: 0.93, blue: 0.45),
+                                                          Color(red: 0.66, green: 0.82, blue: 0.22)],
+                                                 startPoint: .top, endPoint: .bottom))
+                            .frame(height: max(2, 140 * item.stat.seconds / maxSec))
                         Text("周" + weekdayShort(item.key))
-                            .font(.system(size: 9))
+                            .font(.system(size: 10))
                             .foregroundColor(palette.textTertiary)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
-            .frame(height: 170)
+            .frame(height: 190)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 10))
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func minutesLabel(_ s: Double) -> String {
+        let m = s / 60
+        if m >= 60 { return String(format: "%.1fh", m / 60) }
+        return String(format: "%.1fm", m)
     }
 
     private var heat30Card: some View {

@@ -16,6 +16,7 @@ extension Notification.Name {
     static let readingoImportBooks = Notification.Name("readingo.shelf.import")
     static let readingoOpenFirstBook = Notification.Name("readingo.shelf.openFirst")
     static let readingoRandomBook = Notification.Name("readingo.shelf.randomBook")
+    static let readingoOpenShelfSearch = Notification.Name("readingo.shelf.search")
 }
 
 /// Readingo 风格主壳：顶部居中 4 段导航
@@ -48,19 +49,18 @@ struct ReadingoShellView: View {
     @State private var showMoreLegacy = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            Group {
-                switch tab {
-                case .shelf: BookshelfView()
-                case .library: LibraryHubView()
-                case .stats: StatsTabView()
-                case .me: MeHubView()
-                }
+        Group {
+            switch tab {
+            case .shelf: BookshelfView()
+            case .library: LibraryHubView()
+            case .stats: StatsTabView()
+            case .me: MeHubView()
             }
         }
         .background(palette.background.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomTabBar }
         .sheet(isPresented: $showShelfSearch) { ShelfSearchSheet() }
+        .onReceive(NotificationCenter.default.publisher(for: .readingoOpenShelfSearch)) { _ in showShelfSearch = true }
         .sheet(isPresented: $debugShowSoftware) { NavigationStack { SettingsView() } }
         .sheet(isPresented: $debugShowAdvanced) { NavigationStack { AdvancedSettingsView() } }
         .sheet(isPresented: $debugShowStorage) { NavigationStack { StorageCleanView() } }
@@ -82,6 +82,7 @@ struct ReadingoShellView: View {
                     AppThemeStore.shared.selectedID = t.id
                 }
             }
+            if let i = a.firstIndex(of: "-appTheme"), i + 1 < a.count { AppThemeStore.shared.selectedID = a[i + 1] }
             if a.contains("-formatSelfTest") { Self.formatSelfTest() }
             if a.contains("-fullSelfTest") { SelfTest.runAll() }
             if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count {
@@ -123,41 +124,42 @@ struct ReadingoShellView: View {
     private var tabFontSize: CGFloat { settings.tabIconSize == "大" ? 17 : (settings.tabIconSize == "小" ? 13 : 15) }
     private func tabSymbol(_ t: AppRootTab) -> String {
         switch t {
-        case .shelf: return "books.vertical"
-        case .library: return "square.grid.2x2"
+        case .shelf: return "book"
+        case .library: return "tray.full"
         case .stats: return "chart.bar"
         case .me: return "person"
         }
     }
 
-    private var topBar: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 2) {
-                ForEach(AppRootTab.allCases.filter { !hiddenTabs.contains($0.rawValue) }) { t in
-                    Button { tab = t } label: {
-                        Group {
-                            if settings.tabShowText {
-                                Text(t.rawValue)
-                            } else {
-                                Image(systemName: tabSymbol(t))
-                            }
-                        }
-                        .font(.system(size: tabFontSize, weight: tab == t ? .semibold : .regular))
-                        .foregroundColor(tab == t ? palette.brand : palette.textPrimary)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .background(tab == t ? palette.backgroundSecondary : Color.clear, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(4)
-            .background(settings.tabBackgroundStyle == "主题配色" ? palette.brand.opacity(0.14) : palette.surface, in: Capsule())
-            .overlay(Capsule().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
-            .padding(.vertical, 4)
+    private var topBar: some View { EmptyView() }
 
-            if tab == .shelf && settings.shelfTopView != "隐藏" { shelfBar }
+    private var bottomTabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(AppRootTab.allCases.filter { !hiddenTabs.contains($0.rawValue) }) { t in
+                Button { tab = t } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: tabSymbol(t)).font(.system(size: 20))
+                        if settings.tabShowText {
+                            Text(t.rawValue).font(.system(size: 11, weight: tab == t ? .semibold : .regular))
+                        }
+                    }
+                    .foregroundColor(tab == t ? palette.brand : palette.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background(tab == t ? palette.brand.opacity(0.12) : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+            }
         }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(palette.divider.opacity(0.5), lineWidth: 0.5))
+        .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 2)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 2)
+        .padding(.top, 2)
     }
 
     private var shelfBar: some View {
@@ -444,6 +446,22 @@ struct ShelfSearchSheet: View {
         }
     }
 
+    private func searchByteText(_ b: Book) -> String {
+        ByteCountFormatter.string(fromByteCount: b.fileSize, countStyle: .file)
+    }
+
+    private func searchDateText(_ d: Date) -> String? {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.string(from: d)
+    }
+
+    private func searchProgressText(_ b: Book) -> String {
+        if b.progress >= 0.995 { return "已读完" }
+        if b.progress <= 0.001 { return "未读" }
+        return String(format: "%.1f%%", b.progress * 100)
+    }
+
     private var results: [Book] {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q.isEmpty { return library.books }
@@ -471,12 +489,32 @@ struct ShelfSearchSheet: View {
                     .padding(.vertical, 8)
                 }
 
+                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Text("找到 \(results.count) 本书")
+                        .font(.system(size: 13)).foregroundColor(palette.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 4)
+                }
                 List(results) { book in
                     Button { readingBook = book } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(book.title).foregroundColor(palette.textPrimary)
-                            Text("\(book.chapterCount) 章 · \(String(format: "%.1f%%", book.progress * 100))")
-                                .font(.caption).foregroundColor(palette.textSecondary)
+                        HStack(alignment: .top, spacing: 10) {
+                            BookCoverView(book: book, width: 46, height: 62, cornerRadius: 4)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(book.title).font(.system(size: 16, weight: .medium)).foregroundColor(palette.textPrimary).lineLimit(2)
+                                HStack(spacing: 2) {
+                                    ForEach(0..<5, id: \.self) { _ in
+                                        Image(systemName: "star.fill").font(.system(size: 9)).foregroundColor(palette.brand.opacity(0.3))
+                                    }
+                                }
+                                HStack(spacing: 6) {
+                                    Text(searchByteText(book)).font(.system(size: 11)).foregroundColor(palette.textTertiary)
+                                    Text((book.filePath as NSString).pathExtension.uppercased()).font(.system(size: 11)).foregroundColor(palette.textTertiary)
+                                    if let d = searchDateText(book.addedAt) { Text(d).font(.system(size: 11)).foregroundColor(palette.textTertiary) }
+                                }
+                            }
+                            Spacer()
+                            Text(searchProgressText(book)).font(.system(size: 12)).foregroundColor(palette.brand)
                         }
                     }
                     .buttonStyle(.plain)
