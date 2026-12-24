@@ -47,6 +47,11 @@ struct BookshelfView: View {
     @State private var filterConditionMode = "全部满足"
     @State private var showFilterPanel = false
     @State private var showShelfAdvanced = false
+    @State private var contextStatsBook: Book?
+    @State private var contextRenameBook: Book?
+    @State private var contextRenameText = ""
+    @State private var contextMoveBook: Book?
+    @State private var contextCoverBook: Book?
     @State private var filterSize = "全部"
     @State private var filterFormat = "全部"
     @State private var filterWordCount = "全部"
@@ -339,6 +344,32 @@ struct BookshelfView: View {
             } message: {
                 Text("将转换选中的 \(selectedIDs.count) 本书全文，并重新分章")
             }
+            .alert("重命名", isPresented: Binding(get: { contextRenameBook != nil }, set: { if !$0 { contextRenameBook = nil } })) {
+                TextField("书名", text: $contextRenameText)
+                Button("确定") {
+                    if let b = contextRenameBook {
+                        let t = contextRenameText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !t.isEmpty { library.rename(b, to: t) }
+                    }
+                    contextRenameBook = nil
+                }
+                Button("取消", role: .cancel) { contextRenameBook = nil }
+            }
+            .confirmationDialog("移动", isPresented: Binding(get: { contextMoveBook != nil }, set: { if !$0 { contextMoveBook = nil } }), titleVisibility: .visible) {
+                ForEach(categoryStore.categories) { c in
+                    Button(categoryStore.path(of: c)) {
+                        if let b = contextMoveBook { var nb = b; nb.categoryID = c.id; library.update(nb) }
+                        contextMoveBook = nil
+                    }
+                }
+                Button("未分类") {
+                    if let b = contextMoveBook { var nb = b; nb.categoryID = nil; library.update(nb) }
+                    contextMoveBook = nil
+                }
+                Button("取消", role: .cancel) { contextMoveBook = nil }
+            }
+            .sheet(item: $contextStatsBook) { b in BookReadingStatsSheet(book: b) }
+            .sheet(item: $contextCoverBook) { b in BookCoverPickerSheet(book: b) }
         }
     }
 
@@ -1018,6 +1049,23 @@ struct BookshelfView: View {
         .background(palette.background)
     }
 
+    private func markBookRead(_ book: Book) {
+        var rec = library.record(for: book) ?? ReadingRecord(bookId: book.id, chapterIndex: 0, pageIndex: 0, charOffset: 0, percent: 0)
+        rec.percent = 1.0
+        rec.updatedAt = Date()
+        library.saveProgress(rec)
+    }
+
+    private func markBookUnread(_ book: Book) {
+        var rec = library.record(for: book) ?? ReadingRecord(bookId: book.id, chapterIndex: 0, pageIndex: 0, charOffset: 0, percent: 0)
+        rec.chapterIndex = 0
+        rec.pageIndex = 0
+        rec.charOffset = 0
+        rec.percent = 0
+        rec.updatedAt = Date()
+        library.saveProgress(rec)
+    }
+
     @ViewBuilder
     private func contextMenu(_ book: Book) -> some View {
         if settings.shelfLongPressMenu == "关闭" {
@@ -1027,21 +1075,29 @@ struct BookshelfView: View {
             Button { library.toggleFavorite(book) } label: { Label(book.isFavorite ? "取消收藏" : "收藏", systemImage: "star") }
             Button(role: .destructive) { library.delete(book) } label: { Label("删除", systemImage: "trash") }
         } else {
-        Button { readingBook = book } label: { Label("阅读", systemImage: "book") }
-        Button { detailBook = book } label: { Label("详情", systemImage: "info.circle") }
-        Button { togglePin(book) } label: {
-            Label(book.pinned == true ? "取消置顶" : "置顶", systemImage: book.pinned == true ? "pin.slash" : "pin")
-        }
-        Button { library.toggleFavorite(book) } label: {
-            Label(book.isFavorite ? "取消收藏" : "收藏", systemImage: book.isFavorite ? "star.slash" : "star")
-        }
-        Menu("阅读状态") {
-            ForEach(ReadingStatus.allCases) { st in
-                Button(st.rawValue) { library.setStatus(book, st) }
+            ShareLink(item: URL(fileURLWithPath: book.filePath)) { Label("分享", systemImage: "square.and.arrow.up") }
+            Button { detailBook = book } label: { Label("书籍详情", systemImage: "info.square") }
+            Button { contextStatsBook = book } label: { Label("阅读统计", systemImage: "chart.bar") }
+            Button { togglePin(book) } label: {
+                Label(book.pinned == true ? "取消置顶" : "置顶", systemImage: book.pinned == true ? "pin.slash" : "pin")
             }
-        }
-        Divider()
-        Button(role: .destructive) { library.delete(book) } label: { Label("删除", systemImage: "trash") }
+            Button { contextRenameText = book.title; contextRenameBook = book } label: { Label("重命名", systemImage: "pencil") }
+            Button { contextMoveBook = book } label: { Label("移动", systemImage: "folder") }
+            Button { contextCoverBook = book } label: { Label("上传封面", systemImage: "photo") }
+            Button { markBookUnread(book) } label: { Label("标为未读", systemImage: "book") }
+            Button { markBookRead(book) } label: { Label("标为已读", systemImage: "book.fill") }
+            Menu {
+                ForEach(1...5, id: \.self) { i in
+                    Button(String(repeating: "★", count: i)) {
+                        var nb = book
+                        nb.rating = (book.rating == i) ? nil : i
+                        library.update(nb)
+                    }
+                }
+                if book.rating != nil { Button("清除评分") { var nb = book; nb.rating = nil; library.update(nb) } }
+            } label: { Label("评分", systemImage: "star") }
+            Divider()
+            Button(role: .destructive) { library.delete(book) } label: { Label("从书架删除", systemImage: "trash") }
         }
 
     }
