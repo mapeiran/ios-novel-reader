@@ -73,6 +73,8 @@ final class ReaderViewController: UIViewController {
     private let themeButton = UIButton(type: .system)
     private let sliderPrevButton = UIButton(type: .system)
     private let sliderNextButton = UIButton(type: .system)
+    private let headerCenterLabel = UILabel()
+    private let footerCenterLabel = UILabel()
     private let cornerTopLeft = UILabel()
     private let cornerBottomLeft = UILabel()
     private let cornerBottomRight = UILabel()
@@ -281,6 +283,12 @@ final class ReaderViewController: UIViewController {
         cornerTopLeft.isHidden = true
         cornerBottomLeft.isHidden = true
         cornerBottomRight.isHidden = true
+        headerCenterLabel.font = .systemFont(ofSize: 12)
+        footerCenterLabel.font = .systemFont(ofSize: 12)
+        headerCenterLabel.textAlignment = .center
+        footerCenterLabel.textAlignment = .center
+        view.addSubview(headerCenterLabel)
+        view.addSubview(footerCenterLabel)
         view.addSubview(cornerTopLeft)
         view.addSubview(cornerBottomLeft)
         view.addSubview(cornerBottomRight)
@@ -393,6 +401,8 @@ final class ReaderViewController: UIViewController {
         chapterBottomButton.frame = CGRect(x: view.bounds.width - bw * 4, y: extra, width: bw, height: h)
         pageLabel.frame = CGRect(x: 16, y: extra, width: max(0, view.bounds.width - bw * 4 - 24), height: h)
         cornerTopLeft.frame = CGRect(x: 16, y: top + 4, width: view.bounds.width - 32, height: 16)
+        headerCenterLabel.frame = CGRect(x: 16, y: top + 4, width: view.bounds.width - 32, height: 16)
+        footerCenterLabel.frame = CGRect(x: 16, y: view.bounds.height - bottom - 22, width: view.bounds.width - 32, height: 16)
         cornerBottomLeft.frame = CGRect(x: 16, y: view.bounds.height - bottom - 22, width: 120, height: 16)
         cornerBottomRight.frame = CGRect(x: view.bounds.width - 136, y: view.bounds.height - bottom - 22, width: 120, height: 16)
     }
@@ -410,6 +420,8 @@ final class ReaderViewController: UIViewController {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
+        headerCenterLabel.textColor = fg.withAlphaComponent(0.6)
+        footerCenterLabel.textColor = fg.withAlphaComponent(0.6)
         cornerTopLeft.textColor = fg.withAlphaComponent(0.6)
         cornerBottomLeft.textColor = fg.withAlphaComponent(0.6)
         cornerBottomRight.textColor = fg.withAlphaComponent(0.6)
@@ -450,6 +462,8 @@ final class ReaderViewController: UIViewController {
         topBar.isHidden = !controlsVisible
         bottomBar.isHidden = !controlsVisible
         cornerTopLeft.isHidden = controlsVisible
+        headerCenterLabel.isHidden = controlsVisible
+        footerCenterLabel.isHidden = controlsVisible
         cornerBottomLeft.isHidden = controlsVisible
         cornerBottomRight.isHidden = controlsVisible
         if controlsVisible { scheduleAutoHide() } else { autoHideWork?.cancel() }
@@ -579,6 +593,8 @@ final class ReaderViewController: UIViewController {
                                            chapterIndex: currentChapter,
                                            charOffset: currentPageStartOffset)
         updateBookmarkButton(hasBookmark)
+        headerCenterLabel.text = settings.headerText
+        footerCenterLabel.text = settings.footerText
         cornerTopLeft.text = settings.readerTopLeft == "章节名" ? chapter.title : (settings.readerTopLeft == "书名" ? viewModel.book.title : "")
         let timeFmt = DateFormatter()
         timeFmt.dateFormat = "HH:mm"

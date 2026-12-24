@@ -44,6 +44,7 @@ struct ReaderSettingsContent: View {
                         Text("右对齐").tag("右对齐")
                     }
                 }
+                NavigationLink("页眉页脚") { ReaderHeaderFooterSettingsView() }
                 Picker("阅读界面左上角", selection: $settings.readerTopLeft) {
                     Text("章节名").tag("章节名"); Text("书名").tag("书名"); Text("无").tag("无")
                 }
@@ -226,5 +227,28 @@ struct ReaderSettingsSheet: View {
                     }
                 }
         }
+    }
+}
+
+/// 页眉页脚设置（自定义文字）
+struct ReaderHeaderFooterSettingsView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("页眉") {
+                TextField("页眉文字（留空不显示）", text: $settings.headerText)
+            }
+            Section("页脚") {
+                TextField("页脚文字（留空不显示）", text: $settings.footerText)
+            }
+            Section {
+                Text("页眉显示在页面顶部居中，页脚显示在页面底部居中；控制栏隐藏时可见。")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .navigationTitle("页眉页脚")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
