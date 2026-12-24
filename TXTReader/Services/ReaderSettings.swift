@@ -97,6 +97,7 @@ final class ReaderSettings: ObservableObject {
     @Published var sliderShowButtons: Bool { didSet { defaults.set(sliderShowButtons, forKey: "reader.sliderShowButtons") } }
     @Published var scrollShowStatusBar: Bool { didSet { defaults.set(scrollShowStatusBar, forKey: "reader.scrollShowStatusBar") } }
     @Published var topBarStyle: String { didSet { defaults.set(topBarStyle, forKey: "reader.topBarStyle") } }
+    @Published var readerMenuStyle: String { didSet { defaults.set(readerMenuStyle, forKey: "reader.readerMenuStyle") } }
     @Published var shelfAnimation: Bool { didSet { defaults.set(shelfAnimation, forKey: "reader.shelfAnimation") } }
     @Published var noteSortOrder: String { didSet { defaults.set(noteSortOrder, forKey: "reader.noteSortOrder") } }
     @Published var showReaderRemaining: Bool { didSet { defaults.set(showReaderRemaining, forKey: "reader.showReaderRemaining") } }
@@ -162,6 +163,7 @@ final class ReaderSettings: ObservableObject {
         sliderShowButtons = d.bool(forKey: "reader.sliderShowButtons")
         scrollShowStatusBar = d.object(forKey: "reader.scrollShowStatusBar") != nil ? d.bool(forKey: "reader.scrollShowStatusBar") : true
         topBarStyle = d.string(forKey: "reader.topBarStyle") ?? "大标题"
+        readerMenuStyle = d.string(forKey: "reader.readerMenuStyle") ?? "现代样式"
         shelfAnimation = d.bool(forKey: "reader.shelfAnimation")
         noteSortOrder = d.string(forKey: "reader.noteSortOrder") ?? "添加时间"
         showReaderRemaining = d.object(forKey: "reader.showReaderRemaining") != nil ? d.bool(forKey: "reader.showReaderRemaining") : true

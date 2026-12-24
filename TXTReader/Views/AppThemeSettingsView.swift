@@ -78,6 +78,9 @@ struct AppThemeSettingsView: View {
     var body: some View {
         List {
             Section("书架") {
+                Picker("阅读菜单样式", selection: $settings.readerMenuStyle) {
+                    Text("现代样式").tag("现代样式"); Text("传统样式").tag("传统样式")
+                }
                 Picker("顶栏样式", selection: $settings.topBarStyle) {
                     Text("大标题").tag("大标题"); Text("传统样式").tag("传统样式")
                 }

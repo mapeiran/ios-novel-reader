@@ -349,6 +349,7 @@ final class ReaderViewController: UIViewController {
         pageContainer.addGestureRecognizer(longPress)
 
         applyTheme()
+        refreshMenuStyle()
     }
 
     private func layoutBars() {
@@ -496,6 +497,7 @@ final class ReaderViewController: UIViewController {
     }
 
     private func applySettings() {
+        refreshMenuStyle()
         setNeedsStatusBarAppearanceUpdate()
         guard didSetup else { return }
         let anchor = anchorCharOffset()
@@ -576,7 +578,7 @@ final class ReaderViewController: UIViewController {
         let hasBookmark = bookmarks.exists(bookId: viewModel.book.id,
                                            chapterIndex: currentChapter,
                                            charOffset: currentPageStartOffset)
-        bookmarkButton.setImage(UIImage(systemName: hasBookmark ? "bookmark.fill" : "bookmark"), for: .normal)
+        updateBookmarkButton(hasBookmark)
         cornerTopLeft.text = settings.readerTopLeft == "章节名" ? chapter.title : (settings.readerTopLeft == "书名" ? viewModel.book.title : "")
         let timeFmt = DateFormatter()
         timeFmt.dateFormat = "HH:mm"
@@ -623,6 +625,36 @@ final class ReaderViewController: UIViewController {
     @objc private func sliderNextChapter() {
         guard currentChapter + 1 < viewModel.chapters.count else { return }
         jumpTo(chapter: currentChapter + 1)
+    }
+
+    private func updateBookmarkButton(_ hasBookmark: Bool) {
+        if settings.readerMenuStyle == "传统样式" { bookmarkButton.setTitle(hasBookmark ? "已书签" : "书签", for: .normal) }
+        else { bookmarkButton.setImage(UIImage(systemName: hasBookmark ? "bookmark.fill" : "bookmark"), for: .normal) }
+    }
+
+    private func updateAutoButton() {
+        if settings.readerMenuStyle == "传统样式" { autoButton.setTitle(isAutoReading ? "暂停" : "自动", for: .normal) }
+        else { autoButton.setImage(UIImage(systemName: isAutoReading ? "pause.circle" : "play.circle"), for: .normal) }
+    }
+
+    private func updateSpeakButton() {
+        if settings.readerMenuStyle == "传统样式" { speakButton.setTitle(speechActive ? "停止" : "朗读", for: .normal) }
+        else { speakButton.setImage(UIImage(systemName: speechActive ? "stop.circle" : "headphones"), for: .normal) }
+    }
+
+    private func refreshMenuStyle() {
+        let f = UIFont.systemFont(ofSize: 12)
+        if settings.readerMenuStyle == "传统样式" {
+            for (b, t) in [(chapterButton, "目录"), (searchButton, "搜索"), (bookmarkButton, "书签"), (speakButton, "朗读"), (chapterBottomButton, "目录"), (themeButton, "主题"), (autoButton, "自动"), (settingsButton, "设置")] {
+                b.setImage(nil, for: .normal); b.setTitle(t, for: .normal); b.titleLabel?.font = f
+            }
+        } else {
+            for (b, s) in [(chapterButton, "list.bullet"), (searchButton, "magnifyingglass"), (bookmarkButton, "bookmark"), (speakButton, "headphones"), (chapterBottomButton, "list.bullet"), (themeButton, "lightbulb"), (autoButton, "play.circle"), (settingsButton, "a.square.fill")] {
+                b.setTitle(nil, for: .normal); b.setImage(UIImage(systemName: s), for: .normal)
+            }
+        }
+        let hb = bookmarks.exists(bookId: viewModel.book.id, chapterIndex: currentChapter, charOffset: currentPageStartOffset)
+        updateBookmarkButton(hb); updateAutoButton(); updateSpeakButton()
     }
 
     @objc private func progressSliderChanged(_ sender: UISlider) {
@@ -1214,7 +1246,7 @@ final class ReaderViewController: UIViewController {
     private func startAutoRead() {
         guard hasNextPage else { return }
         isAutoReading = true
-        autoButton.setImage(UIImage(systemName: "pause.circle"), for: .normal)
+        updateAutoButton()
         scheduleAutoReadTimer()
     }
 
@@ -1222,7 +1254,7 @@ final class ReaderViewController: UIViewController {
         isAutoReading = false
         autoReadTimer?.invalidate()
         autoReadTimer = nil
-        autoButton.setImage(UIImage(systemName: "play.circle"), for: .normal)
+        updateAutoButton()
     }
 
     private func scheduleAutoReadTimer() {
@@ -1349,7 +1381,7 @@ final class ReaderViewController: UIViewController {
         }
         speech.onFinishUtterance = { [weak self] in self?.advanceForSpeech() }
         speechActive = true
-        speakButton.setImage(UIImage(systemName: "stop.circle"), for: .normal)
+        updateSpeakButton()
         scheduleSpeechTimer()
         speakCurrentPage()
     }
@@ -1378,7 +1410,7 @@ final class ReaderViewController: UIViewController {
         speechTimer = nil
         speech.stop()
         speech.onFinishUtterance = nil
-        speakButton.setImage(UIImage(systemName: "headphones"), for: .normal)
+        updateSpeakButton()
     }
 
     private func advanceForSpeech() {
