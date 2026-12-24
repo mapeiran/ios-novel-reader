@@ -75,6 +75,12 @@ struct InterfaceSettingsView: View {
                         Text("\(Int(m)) 分钟").tag(m)
                     }
                 }
+                Toggle("章节列表全高", isOn: $settings.chapterListFullHeight)
+                Picker("章节列表后方数字", selection: $settings.chapterListTrailing) {
+                    Text("无").tag("无")
+                    Text("章节序号").tag("章节序号")
+                    Text("字数").tag("字数")
+                }
             }
         }
         .navigationTitle("界面设置")

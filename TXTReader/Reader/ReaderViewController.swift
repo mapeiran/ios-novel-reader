@@ -1236,6 +1236,10 @@ final class ReaderViewController: UIViewController {
         }
         let root = list.environmentObject(settings)
         let host = UIHostingController(rootView: root)
+        if let sheet = host.sheetPresentationController {
+            sheet.detents = settings.chapterListFullHeight ? [.large()] : [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
         present(host, animated: true)
     }
 

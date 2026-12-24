@@ -91,6 +91,8 @@ final class ReaderSettings: ObservableObject {
     @Published var readerBottomRight: String { didSet { defaults.set(readerBottomRight, forKey: "reader.readerBottomRight") } }
     @Published var showReaderProgress: Bool { didSet { defaults.set(showReaderProgress, forKey: "reader.showReaderProgress") } }
     @Published var showReaderBookTitle: Bool { didSet { defaults.set(showReaderBookTitle, forKey: "reader.showReaderBookTitle") } }
+    @Published var chapterListFullHeight: Bool { didSet { defaults.set(chapterListFullHeight, forKey: "reader.chapterListFullHeight") } }
+    @Published var chapterListTrailing: String { didSet { defaults.set(chapterListTrailing, forKey: "reader.chapterListTrailing") } }
     @Published var showReaderRemaining: Bool { didSet { defaults.set(showReaderRemaining, forKey: "reader.showReaderRemaining") } }
     @Published var readerBottomBarAutoHide: Bool { didSet { defaults.set(readerBottomBarAutoHide, forKey: "reader.readerBottomBarAutoHide") } }
     @Published var shelfCoverCorner: Bool { didSet { defaults.set(shelfCoverCorner, forKey: "reader.shelfCoverCorner") } }
@@ -148,6 +150,8 @@ final class ReaderSettings: ObservableObject {
         readerBottomRight = d.string(forKey: "reader.readerBottomRight") ?? "页码"
         showReaderProgress = d.object(forKey: "reader.showReaderProgress") != nil ? d.bool(forKey: "reader.showReaderProgress") : true
         showReaderBookTitle = d.bool(forKey: "reader.showReaderBookTitle")
+        chapterListFullHeight = d.object(forKey: "reader.chapterListFullHeight") != nil ? d.bool(forKey: "reader.chapterListFullHeight") : true
+        chapterListTrailing = d.string(forKey: "reader.chapterListTrailing") ?? "页码"
         showReaderRemaining = d.object(forKey: "reader.showReaderRemaining") != nil ? d.bool(forKey: "reader.showReaderRemaining") : true
         readerBottomBarAutoHide = d.bool(forKey: "reader.readerBottomBarAutoHide")
         shelfCoverCorner = d.bool(forKey: "reader.shelfCoverCorner")

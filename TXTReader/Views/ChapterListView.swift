@@ -7,6 +7,7 @@ struct ChapterListView: View {
     let currentIndex: Int
     let onSelect: (Int) -> Void
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var settings: ReaderSettings
     @State private var search = ""
 
     private var filtered: [Chapter] {
@@ -25,6 +26,13 @@ struct ChapterListView: View {
                     HStack {
                         Text(chapter.title).lineLimit(1)
                         Spacer()
+                        if settings.chapterListTrailing == "章节序号" {
+                            Text("\(chapter.index + 1)").font(.caption).foregroundColor(.secondary)
+                        } else if settings.chapterListTrailing == "字数" {
+                            Text("\(chapter.end - chapter.start)").font(.caption).foregroundColor(.secondary)
+                        } else if settings.chapterListTrailing == "页码" {
+                            Text("\(chapter.index + 1)").font(.caption).foregroundColor(.clear)
+                        }
                         if chapter.index == currentIndex {
                             Image(systemName: "checkmark").foregroundColor(.accentColor)
                         }
