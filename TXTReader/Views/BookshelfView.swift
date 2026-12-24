@@ -201,6 +201,7 @@ struct BookshelfView: View {
                 }
             }
             .background(palette.background.ignoresSafeArea())
+            .animation(settings.shelfAnimation ? .easeInOut(duration: 0.25) : nil, value: layout)
             .toolbar(.hidden, for: .navigationBar)
             .fileImporter(isPresented: $showImporter, allowedContentTypes: importTypes, allowsMultipleSelection: true) { result in
                 handleImport(result)
@@ -549,7 +550,7 @@ struct BookshelfView: View {
 
     private var shelfTitle: some View {
         HStack {
-            Text("书架").font(.system(size: 28, weight: .bold)).foregroundColor(palette.textPrimary)
+            Text("书架").font(.system(size: settings.topBarStyle == "传统样式" ? 20 : 28, weight: .bold)).foregroundColor(palette.textPrimary)
             Spacer()
         }
         .padding(.horizontal, 16)

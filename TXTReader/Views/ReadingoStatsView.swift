@@ -13,6 +13,7 @@ enum StatsPeriod: String, CaseIterable, Identifiable {
 struct ReadingoStatsView: View {
     @Environment(\.appPalette) private var palette
     @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var settings: ReaderSettings
     @ObservedObject private var store = ReadingStatsStore.shared
     @State private var period: StatsPeriod = .total
     @State private var dayOffset = 0
@@ -28,7 +29,7 @@ struct ReadingoStatsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("统计")
-                        .font(.system(size: 28, weight: .bold))
+                        .font(.system(size: settings.topBarStyle == "传统样式" ? 20 : 28, weight: .bold))
                         .foregroundColor(palette.textPrimary)
                         .padding(.top, 4)
 

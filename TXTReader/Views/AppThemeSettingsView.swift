@@ -78,6 +78,10 @@ struct AppThemeSettingsView: View {
     var body: some View {
         List {
             Section("书架") {
+                Picker("顶栏样式", selection: $settings.topBarStyle) {
+                    Text("大标题").tag("大标题"); Text("传统样式").tag("传统样式")
+                }
+                Toggle("书架动效", isOn: $settings.shelfAnimation)
                 Toggle("封面显示圆角", isOn: $settings.shelfCoverCorner)
                 Toggle("封面显示阴影", isOn: $settings.shelfCoverShadow)
                 Picker("书架列表样式", selection: $shelfLayout) {
