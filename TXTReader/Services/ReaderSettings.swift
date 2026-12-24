@@ -89,6 +89,11 @@ final class ReaderSettings: ObservableObject {
     @Published var readerTopLeft: String { didSet { defaults.set(readerTopLeft, forKey: "reader.readerTopLeft") } }
     @Published var readerBottomLeft: String { didSet { defaults.set(readerBottomLeft, forKey: "reader.readerBottomLeft") } }
     @Published var readerBottomRight: String { didSet { defaults.set(readerBottomRight, forKey: "reader.readerBottomRight") } }
+    @Published var showReaderProgress: Bool { didSet { defaults.set(showReaderProgress, forKey: "reader.showReaderProgress") } }
+    @Published var showReaderRemaining: Bool { didSet { defaults.set(showReaderRemaining, forKey: "reader.showReaderRemaining") } }
+    @Published var readerBottomBarAutoHide: Bool { didSet { defaults.set(readerBottomBarAutoHide, forKey: "reader.readerBottomBarAutoHide") } }
+    @Published var shelfCoverCorner: Bool { didSet { defaults.set(shelfCoverCorner, forKey: "reader.shelfCoverCorner") } }
+    @Published var shelfCoverShadow: Bool { didSet { defaults.set(shelfCoverShadow, forKey: "reader.shelfCoverShadow") } }
     @Published var showHighlights: Bool { didSet { defaults.set(showHighlights, forKey: "reader.showHighlights") } }
     @Published var highlightUnderline: Bool { didSet { defaults.set(highlightUnderline, forKey: "reader.highlightUnderline") } }
     @Published var highlightBackground: Bool { didSet { defaults.set(highlightBackground, forKey: "reader.highlightBackground") } }
@@ -140,6 +145,11 @@ final class ReaderSettings: ObservableObject {
         readerTopLeft = d.string(forKey: "reader.readerTopLeft") ?? "章节名"
         readerBottomLeft = d.string(forKey: "reader.readerBottomLeft") ?? "时间"
         readerBottomRight = d.string(forKey: "reader.readerBottomRight") ?? "页码"
+        showReaderProgress = d.object(forKey: "reader.showReaderProgress") != nil ? d.bool(forKey: "reader.showReaderProgress") : true
+        showReaderRemaining = d.object(forKey: "reader.showReaderRemaining") != nil ? d.bool(forKey: "reader.showReaderRemaining") : true
+        readerBottomBarAutoHide = d.bool(forKey: "reader.readerBottomBarAutoHide")
+        shelfCoverCorner = d.bool(forKey: "reader.shelfCoverCorner")
+        shelfCoverShadow = d.bool(forKey: "reader.shelfCoverShadow")
         showHighlights = d.object(forKey: "reader.showHighlights") != nil ? d.bool(forKey: "reader.showHighlights") : true
         highlightUnderline = d.object(forKey: "reader.highlightUnderline") != nil ? d.bool(forKey: "reader.highlightUnderline") : true
         highlightBackground = d.object(forKey: "reader.highlightBackground") != nil ? d.bool(forKey: "reader.highlightBackground") : true

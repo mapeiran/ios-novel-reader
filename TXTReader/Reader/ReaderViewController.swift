@@ -406,6 +406,19 @@ final class ReaderViewController: UIViewController {
         }
     }
 
+    private var autoHideWork: DispatchWorkItem?
+
+    private func scheduleAutoHide() {
+        autoHideWork?.cancel()
+        guard settings.readerBottomBarAutoHide, controlsVisible else { return }
+        let w = DispatchWorkItem { [weak self] in
+            guard let self, self.controlsVisible else { return }
+            self.toggleControls()
+        }
+        autoHideWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: w)
+    }
+
     private func toggleControls() {
         controlsVisible.toggle()
         topBar.isHidden = !controlsVisible
@@ -413,6 +426,7 @@ final class ReaderViewController: UIViewController {
         cornerTopLeft.isHidden = controlsVisible
         cornerBottomLeft.isHidden = controlsVisible
         cornerBottomRight.isHidden = controlsVisible
+        if controlsVisible { scheduleAutoHide() } else { autoHideWork?.cancel() }
     }
 
     // MARK: - 自动熄屏
@@ -540,6 +554,8 @@ final class ReaderViewController: UIViewController {
         let timeFmt = DateFormatter()
         timeFmt.dateFormat = "HH:mm"
         cornerBottomLeft.text = settings.readerBottomLeft == "时间" ? timeFmt.string(from: Date()) : ""
+        progressSlider.isHidden = !settings.showReaderProgress
+        remainingLabel.isHidden = !settings.showReaderRemaining
         if settings.readerBottomRight == "页码" {
             cornerBottomRight.text = "\(currentPage + 1) / \(total)"
         } else if settings.readerBottomRight == "百分比" {

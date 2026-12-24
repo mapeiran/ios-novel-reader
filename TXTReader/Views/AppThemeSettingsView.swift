@@ -78,6 +78,8 @@ struct AppThemeSettingsView: View {
     var body: some View {
         List {
             Section("书架") {
+                Toggle("封面显示圆角", isOn: $settings.shelfCoverCorner)
+                Toggle("封面显示阴影", isOn: $settings.shelfCoverShadow)
                 Picker("书架列表样式", selection: $shelfLayout) {
                     ForEach(ShelfLayoutMode.allCases) { Text($0.rawValue).tag($0) }
                 }
