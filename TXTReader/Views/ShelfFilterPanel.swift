@@ -23,6 +23,8 @@ struct ShelfFilterPanel: View {
     @State private var condItem: CondSheetItem?
     @State private var condSelection = ""
     @State private var categorySearch = ""
+    @State private var showSystemConfig = false
+    @ObservedObject private var systemCategoryStore = SystemCategoryStore.shared
 
     private let tabNames = ["分类", "标签", "作者", "筛选"]
 
@@ -81,6 +83,7 @@ struct ShelfFilterPanel: View {
             .background(palette.background.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showCategoryManager) { NavigationStack { CategoryManagementView() } }
+            .sheet(isPresented: $showSystemConfig) { SystemCategoryConfigView() }
             .sheet(item: $condItem) { item in
                 ConditionPickerSheet(title: item.title, options: item.options, selection: $condSelection) {
                     applyCond(item.field)
@@ -130,17 +133,14 @@ struct ShelfFilterPanel: View {
             HStack {
                 Text("系统分类").font(.system(size: 13)).foregroundColor(palette.textTertiary)
                 Spacer()
-                Button("系统分类配置") { showCategoryManager = true }
+                Button("系统分类配置") { showSystemConfig = true }
                     .font(.system(size: 12)).foregroundColor(palette.brand)
             }
             VStack(spacing: 0) {
                 categoryRow("全部", library.books.count) { categoryFilter = .all; tagFilter = nil; authorFilter = nil; quickFilter = ""; dismiss() }
-                categoryRow("未分类", library.books.filter { $0.categoryID == nil }.count) { categoryFilter = .uncategorized; dismiss() }
-                categoryRow("喜欢", library.books.filter { $0.isFavorite }.count) { quickFilter = "喜欢"; dismiss() }
-                categoryRow("未读", library.books.filter { $0.progress <= 0.001 }.count) { filterProgress = "未读"; dismiss() }
-                categoryRow("已读", library.books.filter { $0.progress >= 0.995 }.count) { filterProgress = "已读"; dismiss() }
-                categoryRow("阅读中", library.books.filter { $0.progress > 0.001 && $0.progress < 0.995 }.count) { filterProgress = "阅读中"; dismiss() }
-                categoryRow("弃文", library.books.filter { $0.status == .abandoned }.count) { quickFilter = "弃文"; dismiss() }
+                ForEach(systemCategoryStore.visible) { key in
+                    categoryRow(key.title, systemCategoryCount(key)) { selectSystemCategory(key) }
+                }
             }
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
 
@@ -159,6 +159,29 @@ struct ShelfFilterPanel: View {
             }
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
         }
+    }
+
+    private func systemCategoryCount(_ key: SystemCategoryKey) -> Int {
+        switch key {
+        case .uncategorized: return library.books.filter { $0.categoryID == nil }.count
+        case .favorite: return library.books.filter { $0.isFavorite }.count
+        case .unread: return library.books.filter { $0.progress <= 0.001 }.count
+        case .finished: return library.books.filter { $0.progress >= 0.995 }.count
+        case .reading: return library.books.filter { $0.progress > 0.001 && $0.progress < 0.995 }.count
+        case .abandoned: return library.books.filter { $0.status == .abandoned }.count
+        }
+    }
+
+    private func selectSystemCategory(_ key: SystemCategoryKey) {
+        switch key {
+        case .uncategorized: categoryFilter = .uncategorized
+        case .favorite: quickFilter = "喜欢"
+        case .unread: filterProgress = "未读"
+        case .finished: filterProgress = "已读"
+        case .reading: filterProgress = "阅读中"
+        case .abandoned: quickFilter = "弃文"
+        }
+        dismiss()
     }
 
     private func categoryRow(_ title: String, _ count: Int, action: @escaping () -> Void) -> some View {
