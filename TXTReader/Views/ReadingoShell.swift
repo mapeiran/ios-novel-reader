@@ -60,6 +60,9 @@ struct ReadingoShellView: View {
         }
         .onAppear {
             let a = ProcessInfo.processInfo.arguments
+            if settings.themeRandomOnLaunch, let t = AppTheme.all.randomElement() {
+                AppThemeStore.shared.selectedID = t.id
+            }
             if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count {
                 switch a[i + 1] {
                 case "shelf", "书架": tab = .shelf
@@ -95,23 +98,40 @@ struct ReadingoShellView: View {
         }
     }
 
+    private var hiddenTabs: [String] { settings.tabHiddenItems.split(separator: ",").map(String.init) }
+    private var tabFontSize: CGFloat { settings.tabIconSize == "大" ? 17 : (settings.tabIconSize == "小" ? 13 : 15) }
+    private func tabSymbol(_ t: AppRootTab) -> String {
+        switch t {
+        case .shelf: return "books.vertical"
+        case .library: return "square.grid.2x2"
+        case .stats: return "chart.bar"
+        case .me: return "person"
+        }
+    }
+
     private var topBar: some View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
-                ForEach(AppRootTab.allCases) { t in
+                ForEach(AppRootTab.allCases.filter { !hiddenTabs.contains($0.rawValue) }) { t in
                     Button { tab = t } label: {
-                        Text(t.rawValue)
-                            .font(.system(size: 15, weight: tab == t ? .semibold : .regular))
-                            .foregroundColor(tab == t ? palette.brand : palette.textPrimary)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .background(tab == t ? palette.backgroundSecondary : Color.clear, in: Capsule())
+                        Group {
+                            if settings.tabShowText {
+                                Text(t.rawValue)
+                            } else {
+                                Image(systemName: tabSymbol(t))
+                            }
+                        }
+                        .font(.system(size: tabFontSize, weight: tab == t ? .semibold : .regular))
+                        .foregroundColor(tab == t ? palette.brand : palette.textPrimary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(tab == t ? palette.backgroundSecondary : Color.clear, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(4)
-            .background(palette.surface, in: Capsule())
+            .background(settings.tabBackgroundStyle == "主题配色" ? palette.brand.opacity(0.14) : palette.surface, in: Capsule())
             .overlay(Capsule().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
             .padding(.vertical, 4)
 

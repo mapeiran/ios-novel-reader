@@ -182,7 +182,7 @@ struct BookshelfView: View {
                         .clipped()
                 }
                 shelfFilterRow
-                if showCategoryChips { categoryChips }
+                if showCategoryChips || settings.shelfTopShowCategories { categoryChips }
                 shelfTitle
                 Group {
                     if library.books.isEmpty {
@@ -591,10 +591,10 @@ struct BookshelfView: View {
 
     private var grid: some View {
         ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 4), spacing: 18) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: settings.shelfGridColumns), spacing: 18) {
                 ForEach(displayedBooks) { book in
                     Button {
-                        if selectionMode { toggleSelection(book) } else { readingBook = book }
+                        handleBookTap(book)
                     } label: {
                         gridCell(book)
                             .overlay(alignment: .topTrailing) {
@@ -619,7 +619,7 @@ struct BookshelfView: View {
     private var list: some View {
         List(displayedBooks) { book in
             Button {
-                if selectionMode { toggleSelection(book) } else { readingBook = book }
+                handleBookTap(book)
             } label: {
                 HStack {
                     if selectionMode {
@@ -660,7 +660,7 @@ struct BookshelfView: View {
         let w = max(110, (UIScreen.main.bounds.width - 42) / 2)
         let h = 150 + CGFloat(abs(book.id.uuidString.hashValue % 70))
         return Button {
-            if selectionMode { toggleSelection(book) } else { readingBook = book }
+            handleBookTap(book)
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 BookCoverView(book: book, width: w, height: h)
@@ -688,7 +688,7 @@ struct BookshelfView: View {
     private var largeList: some View {
         List(displayedBooks) { book in
             Button {
-                if selectionMode { toggleSelection(book) } else { readingBook = book }
+                handleBookTap(book)
             } label: {
                 HStack(spacing: 14) {
                     if selectionMode {
@@ -704,6 +704,9 @@ struct BookshelfView: View {
                         if let last = book.lastReadAt {
                             Text(last, style: .date).font(.caption2).foregroundColor(palette.textTertiary)
                         }
+                    }
+                    if settings.shelfShowLikes && book.isFavorite {
+                        Image(systemName: "heart.fill").foregroundColor(.pink)
                     }
                 }
                 .padding(.vertical, 4)
@@ -722,8 +725,22 @@ struct BookshelfView: View {
         return String(format: "%.1f%%", book.progress * 100)
     }
 
+    private func handleBookTap(_ book: Book) {
+        if selectionMode { toggleSelection(book); return }
+        switch settings.shelfClickAction {
+        case "选择":
+            selectionMode = true
+            toggleSelection(book)
+        case "书籍详情":
+            detailBook = book
+        default:
+            readingBook = book
+        }
+    }
+
     private func gridCell(_ book: Book) -> some View {
-        let coverW = max(60, (UIScreen.main.bounds.width - 28 - 42) / 4)
+        let cols = CGFloat(max(2, min(6, settings.shelfGridColumns)))
+        let coverW = max(48, (UIScreen.main.bounds.width - 28 - 14 * (cols - 1)) / cols)
         let coverH = coverW * 1.32
         return VStack(spacing: 6) {
             Text(book.title)
@@ -768,7 +785,7 @@ struct BookshelfView: View {
     private var detailList: some View {
         List(displayedBooks) { book in
             Button {
-                if selectionMode { toggleSelection(book) } else { readingBook = book }
+                handleBookTap(book)
             } label: {
                 HStack(alignment: .top, spacing: 12) {
                     if selectionMode {
@@ -809,7 +826,7 @@ struct BookshelfView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(displayedBooks) { book in
                     Button {
-                        if selectionMode { toggleSelection(book) } else { readingBook = book }
+                        handleBookTap(book)
                     } label: {
                         HStack {
                             Text(book.title).font(.system(size: 15)).foregroundColor(palette.textPrimary).lineLimit(1)
@@ -843,7 +860,7 @@ struct BookshelfView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 8), spacing: 10) {
                 ForEach(displayedBooks) { book in
                     Button {
-                        if selectionMode { toggleSelection(book) } else { readingBook = book }
+                        handleBookTap(book)
                     } label: {
                         ZStack(alignment: .top) {
                             RoundedRectangle(cornerRadius: 4).fill(spineColor(book))

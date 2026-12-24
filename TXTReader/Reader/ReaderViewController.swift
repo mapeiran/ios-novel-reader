@@ -558,6 +558,10 @@ final class ReaderViewController: UIViewController {
         guard viewModel.chapters.indices.contains(currentChapter) else { return }
         let record = viewModel.makeRecord(chapterIndex: currentChapter, pageIndex: currentPage)
         library.saveProgress(record)
+        if settings.markReadAt100, record.percent >= 0.999,
+           let b = library.books.first(where: { $0.id == record.bookId }), b.status != .finished {
+            library.setStatus(b, .finished)
+        }
     }
 
     private func anchorCharOffset() -> Int {
@@ -1067,6 +1071,14 @@ final class ReaderViewController: UIViewController {
     // MARK: - 长按选句 / 划线
 
     /// 给页面 attributed string 叠加划线底色
+    private func highlightUnderlineStyleValue() -> Int {
+        switch settings.highlightLineStyle {
+        case "虚线": return NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDash.rawValue
+        case "波浪线": return NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue
+        default: return NSUnderlineStyle.thick.rawValue
+        }
+    }
+
     private func displayContent(for page: PageModel) -> NSAttributedString {
         guard viewModel.chapters.indices.contains(page.chapterIndex) else { return page.content }
         let roles = viewModel.book.roles ?? []
@@ -1088,11 +1100,11 @@ final class ReaderViewController: UIViewController {
             let range = NSRange(location: localStart, length: localEnd - localStart)
             let color = UIColor(hexString: h.colorHex) ?? .systemYellow
             if settings.highlightBackground {
-                m.addAttribute(.backgroundColor, value: color.withAlphaComponent(0.35), range: range)
+                m.addAttribute(.backgroundColor, value: color.withAlphaComponent(0.35 * settings.highlightOpacity), range: range)
             }
             if settings.highlightUnderline {
-                m.addAttribute(.underlineStyle, value: NSUnderlineStyle.thick.rawValue, range: range)
-                m.addAttribute(.underlineColor, value: color, range: range)
+                m.addAttribute(.underlineStyle, value: highlightUnderlineStyleValue(), range: range)
+                m.addAttribute(.underlineColor, value: color.withAlphaComponent(settings.highlightOpacity), range: range)
             }
         }
 
@@ -1295,12 +1307,16 @@ final class ReaderViewController: UIViewController {
 
     // MARK: - 音量键翻页
 
+    private func performVolumeAction(_ action: String) {
+        if action == "上一页" { goPrevious() } else { goNext() }
+    }
+
     private func refreshVolumeObserver() {
         if settings.volumeKeyTurn {
             if volumeObserver == nil {
                 let observer = VolumeKeyObserver()
-                observer.onVolumeUp = { [weak self] in self?.goNext() }
-                observer.onVolumeDown = { [weak self] in self?.goPrevious() }
+                observer.onVolumeUp = { [weak self] in self?.performVolumeAction(self?.settings.volumeUpAction ?? "") }
+                observer.onVolumeDown = { [weak self] in self?.performVolumeAction(self?.settings.volumeDownAction ?? "") }
                 observer.attach(to: view)
                 volumeObserver = observer
             }

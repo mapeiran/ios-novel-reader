@@ -8,9 +8,10 @@ struct AdvancedSettingsView: View {
     var body: some View {
         List {
             Section("外观") {
-                NavigationLink { AppThemeSettingsView() } label: { Label("书架设置", systemImage: "books.vertical") }
-                NavigationLink { AppThemeSettingsView() } label: { Label("主题设置", systemImage: "paintpalette") }
+                NavigationLink { ShelfSettingsView() } label: { Label("书架设置", systemImage: "books.vertical") }
+                NavigationLink { ThemeSettingsView() } label: { Label("主题设置", systemImage: "paintpalette") }
                 NavigationLink { TagListView() } label: { Label("标签设置", systemImage: "tag") }
+                NavigationLink { TabBarSettingsView() } label: { Label("底栏功能配置", systemImage: "rectangle.bottomthird.inset.filled") }
                 NavigationLink { AppThemeSettingsView() } label: { Label("应用图标", systemImage: "app.badge") }
             }
             Section("阅读") {
@@ -49,6 +50,9 @@ struct LayoutSettingsView: View {
                     ForEach(ReadingDirection.allCases) { Text($0.rawValue).tag($0) }
                 }
                 NavigationLink("间距设置") { ReaderSpacingView() }
+                Picker("目录生成策略", selection: $settings.chapterGenerateStrategy) {
+                    Text("自动").tag("自动"); Text("手动").tag("手动")
+                }
             }
         }
         .navigationTitle("排版设置")
@@ -89,6 +93,19 @@ struct InterfaceSettingsView: View {
                     Text("章节序号").tag("章节序号")
                     Text("字数").tag("字数")
                 }
+            }
+            Section("阅读界面") {
+                NavigationLink("阅读界面更多菜单设置") { ReaderMenuConfigView(title: "阅读界面更多菜单设置") }
+                NavigationLink("阅读界面划线菜单设置") { ReaderMenuConfigView(title: "阅读界面划线菜单设置") }
+                NavigationLink("阅读界面设为菜单设置") { ReaderMenuConfigView(title: "阅读界面设为菜单设置") }
+                Picker("章节标题高度", selection: $settings.chapterTitleHeight) {
+                    Text("标准").tag("标准"); Text("全高").tag("全高")
+                }
+                Picker("章节标题区数字", selection: $settings.chapterTitleAreaNumber) {
+                    Text("无").tag("无"); Text("页码").tag("页码"); Text("字数").tag("字数")
+                }
+                Toggle("阅读菜单显示状态栏", isOn: $settings.readerMenuShowStatusBar)
+                NavigationLink("阅读界面状态栏设置") { ReaderStatusBarSettingView() }
             }
         }
         .navigationTitle("界面设置")
@@ -140,6 +157,16 @@ struct FunctionSettingsView: View {
                         Text("\(Int(m)) 分钟").tag(m)
                     }
                 }
+                Picker("点击翻页动画", selection: $settings.tapTurnAnimation) {
+                    Text("无动画").tag("无动画"); Text("淡入").tag("淡入"); Text("滑动").tag("滑动")
+                }
+                Toggle("阅读至100%标记为已读", isOn: $settings.markReadAt100)
+                Picker("上音量键", selection: $settings.volumeUpAction) {
+                    Text("上一页").tag("上一页"); Text("下一页").tag("下一页")
+                }
+                Picker("下音量键", selection: $settings.volumeDownAction) {
+                    Text("上一页").tag("上一页"); Text("下一页").tag("下一页")
+                }
             }
         }
         .navigationTitle("功能设置")
@@ -174,6 +201,34 @@ struct HighlightSettingsView: View {
                 Toggle("显示划线", isOn: $settings.showHighlights)
                 Toggle("划线显示下划线", isOn: $settings.highlightUnderline)
                 Toggle("划线显示背景色", isOn: $settings.highlightBackground)
+                Toggle("笔记下划线", isOn: $settings.noteUnderline)
+            }
+            Section("划线菜单") {
+                Picker("划线菜单设置", selection: $settings.highlightMenuMode) {
+                    Text("简易").tag("简易"); Text("进阶").tag("进阶")
+                }
+                NavigationLink("划线菜单默认颜色配置") { HighlightColorConfigView() }
+            }
+            Section("划线样式") {
+                Picker("正文划线样式", selection: $settings.highlightLineStyle) {
+                    Text("实线").tag("实线"); Text("虚线").tag("虚线"); Text("波浪线").tag("波浪线")
+                }
+                Picker("正文下划线样式", selection: $settings.highlightUnderlineStyle) {
+                    Text("实线").tag("实线"); Text("虚线").tag("虚线")
+                }
+                Toggle("章节标题划线", isOn: $settings.highlightChapterTitle)
+                Slider(value: $settings.highlightThickness, in: 0.5...4, step: 0.5) { Text("划线粗细") }
+                Text("划线粗细：\(String(format: "%.1f", settings.highlightThickness)) pt").font(.caption)
+                Slider(value: $settings.highlightTextDistance, in: 0...10, step: 1) { Text("划线与文字距离") }
+                Text("划线与文字距离：\(Int(settings.highlightTextDistance)) pt").font(.caption)
+                Slider(value: $settings.highlightOpacity, in: 0.1...1.0, step: 0.1) { Text("划线透明度") }
+                Text("划线透明度：\(Int(settings.highlightOpacity * 100))%").font(.caption)
+                Toggle("下划线跟随文字", isOn: $settings.highlightUnderlineFollowText)
+                Toggle("在划线尾部显示标识", isOn: $settings.highlightTailMark)
+                Picker("笔记划线样式", selection: $settings.noteHighlightStyle) {
+                    Text("实线").tag("实线"); Text("虚线").tag("虚线")
+                }
+                Toggle("笔记列表显示下划线", isOn: $settings.noteListUnderline)
             }
             Section {
                 Text("长按正文选中句子后，可选 黄 / 绿 / 蓝 / 粉 四色划线，或写笔记。")

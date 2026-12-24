@@ -184,7 +184,6 @@ final class LibraryStore: ObservableObject {
         if let i = books.firstIndex(where: { $0.id == record.bookId }) {
             books[i].progress = record.percent
             books[i].lastReadAt = Date()
-            if record.percent >= 0.999 { books[i].status = .finished }
         }
         saveRecords(); saveBooks()
     }

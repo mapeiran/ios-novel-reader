@@ -78,6 +78,11 @@ struct AppThemeSettingsView: View {
     var body: some View {
         List {
             Section("书架") {
+                Toggle("书架顶部显示分类", isOn: $settings.shelfTopShowCategories)
+                Picker("书架顶部视图", selection: $settings.shelfTopView) {
+                    Text("默认").tag("默认")
+                }
+                NavigationLink("更多书架设置") { ShelfSettingsView() }
                 Picker("阅读菜单样式", selection: $settings.readerMenuStyle) {
                     Text("现代样式").tag("现代样式"); Text("传统样式").tag("传统样式")
                 }
@@ -112,6 +117,7 @@ struct AppThemeSettingsView: View {
             }
 
             Section("主题") {
+                NavigationLink("更多主题设置") { ThemeSettingsView() }
                 ForEach(AppTheme.all) { theme in
                     Button { selectTheme(theme) } label: {
                         HStack(spacing: 12) {

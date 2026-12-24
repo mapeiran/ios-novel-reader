@@ -114,6 +114,53 @@ final class ReaderSettings: ObservableObject {
     @Published var importOpenAfter: Bool { didSet { defaults.set(importOpenAfter, forKey: "reader.importOpenAfter") } }
     @Published var importNoDuplicate: Bool { didSet { defaults.set(importNoDuplicate, forKey: "reader.importNoDuplicate") } }
 
+    @Published var shelfGridColumns: Int { didSet { defaults.set(shelfGridColumns, forKey: "reader.shelfGridColumns") } }
+    @Published var shelfClickAction: String { didSet { defaults.set(shelfClickAction, forKey: "reader.shelfClickAction") } }
+    @Published var shelfLongPressMenu: String { didSet { defaults.set(shelfLongPressMenu, forKey: "reader.shelfLongPressMenu") } }
+    @Published var shelfTopRightMenu: String { didSet { defaults.set(shelfTopRightMenu, forKey: "reader.shelfTopRightMenu") } }
+    @Published var shelfOpenCoverAnimation: Bool { didSet { defaults.set(shelfOpenCoverAnimation, forKey: "reader.shelfOpenCoverAnimation") } }
+    @Published var shelfPreferCoverSet: Bool { didSet { defaults.set(shelfPreferCoverSet, forKey: "reader.shelfPreferCoverSet") } }
+    @Published var shelfCoverTapAction: String { didSet { defaults.set(shelfCoverTapAction, forKey: "reader.shelfCoverTapAction") } }
+    @Published var shelfCoverFillMode: String { didSet { defaults.set(shelfCoverFillMode, forKey: "reader.shelfCoverFillMode") } }
+    @Published var shelfCategoryCoverTransparent: Bool { didSet { defaults.set(shelfCategoryCoverTransparent, forKey: "reader.shelfCategoryCoverTransparent") } }
+    @Published var shelfShowLikes: Bool { didSet { defaults.set(shelfShowLikes, forKey: "reader.shelfShowLikes") } }
+    @Published var shelfTopShowCategories: Bool { didSet { defaults.set(shelfTopShowCategories, forKey: "reader.shelfTopShowCategories") } }
+    @Published var shelfTopView: String { didSet { defaults.set(shelfTopView, forKey: "reader.shelfTopView") } }
+    @Published var themeApplyOnImport: Bool { didSet { defaults.set(themeApplyOnImport, forKey: "reader.themeApplyOnImport") } }
+    @Published var themeUseAssociatedReaderTheme: Bool { didSet { defaults.set(themeUseAssociatedReaderTheme, forKey: "reader.themeUseAssociatedReaderTheme") } }
+    @Published var themeDayReaderTheme: String { didSet { defaults.set(themeDayReaderTheme, forKey: "reader.themeDayReaderTheme") } }
+    @Published var themeNightReaderTheme: String { didSet { defaults.set(themeNightReaderTheme, forKey: "reader.themeNightReaderTheme") } }
+    @Published var themeRandomOnLaunch: Bool { didSet { defaults.set(themeRandomOnLaunch, forKey: "reader.themeRandomOnLaunch") } }
+    @Published var themeRandomScope: String { didSet { defaults.set(themeRandomScope, forKey: "reader.themeRandomScope") } }
+    @Published var tabIconSize: String { didSet { defaults.set(tabIconSize, forKey: "reader.tabIconSize") } }
+    @Published var tabShowText: Bool { didSet { defaults.set(tabShowText, forKey: "reader.tabShowText") } }
+    @Published var tabBackgroundStyle: String { didSet { defaults.set(tabBackgroundStyle, forKey: "reader.tabBackgroundStyle") } }
+    @Published var tabHiddenItems: String { didSet { defaults.set(tabHiddenItems, forKey: "reader.tabHiddenItems") } }
+    @Published var highlightMenuMode: String { didSet { defaults.set(highlightMenuMode, forKey: "reader.highlightMenuMode") } }
+    @Published var highlightLineStyle: String { didSet { defaults.set(highlightLineStyle, forKey: "reader.highlightLineStyle") } }
+    @Published var highlightUnderlineStyle: String { didSet { defaults.set(highlightUnderlineStyle, forKey: "reader.highlightUnderlineStyle") } }
+    @Published var highlightChapterTitle: Bool { didSet { defaults.set(highlightChapterTitle, forKey: "reader.highlightChapterTitle") } }
+    @Published var highlightThickness: Double { didSet { defaults.set(highlightThickness, forKey: "reader.highlightThickness") } }
+    @Published var highlightTextDistance: Double { didSet { defaults.set(highlightTextDistance, forKey: "reader.highlightTextDistance") } }
+    @Published var highlightOpacity: Double { didSet { defaults.set(highlightOpacity, forKey: "reader.highlightOpacity") } }
+    @Published var highlightUnderlineFollowText: Bool { didSet { defaults.set(highlightUnderlineFollowText, forKey: "reader.highlightUnderlineFollowText") } }
+    @Published var highlightTailMark: Bool { didSet { defaults.set(highlightTailMark, forKey: "reader.highlightTailMark") } }
+    @Published var noteHighlightStyle: String { didSet { defaults.set(noteHighlightStyle, forKey: "reader.noteHighlightStyle") } }
+    @Published var noteListUnderline: Bool { didSet { defaults.set(noteListUnderline, forKey: "reader.noteListUnderline") } }
+    @Published var noteUnderline: Bool { didSet { defaults.set(noteUnderline, forKey: "reader.noteUnderline") } }
+    @Published var readerMoreMenuSetting: String { didSet { defaults.set(readerMoreMenuSetting, forKey: "reader.readerMoreMenuSetting") } }
+    @Published var readerHighlightMenuSetting: String { didSet { defaults.set(readerHighlightMenuSetting, forKey: "reader.readerHighlightMenuSetting") } }
+    @Published var readerSetAsMenuSetting: String { didSet { defaults.set(readerSetAsMenuSetting, forKey: "reader.readerSetAsMenuSetting") } }
+    @Published var chapterTitleHeight: String { didSet { defaults.set(chapterTitleHeight, forKey: "reader.chapterTitleHeight") } }
+    @Published var chapterTitleAreaNumber: String { didSet { defaults.set(chapterTitleAreaNumber, forKey: "reader.chapterTitleAreaNumber") } }
+    @Published var readerMenuShowStatusBar: Bool { didSet { defaults.set(readerMenuShowStatusBar, forKey: "reader.readerMenuShowStatusBar") } }
+    @Published var readerStatusBarSetting: String { didSet { defaults.set(readerStatusBarSetting, forKey: "reader.readerStatusBarSetting") } }
+    @Published var tapTurnAnimation: String { didSet { defaults.set(tapTurnAnimation, forKey: "reader.tapTurnAnimation") } }
+    @Published var markReadAt100: Bool { didSet { defaults.set(markReadAt100, forKey: "reader.markReadAt100") } }
+    @Published var volumeUpAction: String { didSet { defaults.set(volumeUpAction, forKey: "reader.volumeUpAction") } }
+    @Published var volumeDownAction: String { didSet { defaults.set(volumeDownAction, forKey: "reader.volumeDownAction") } }
+    @Published var chapterGenerateStrategy: String { didSet { defaults.set(chapterGenerateStrategy, forKey: "reader.chapterGenerateStrategy") } }
+
     private let defaults = UserDefaults.standard
 
     private init() {
@@ -182,6 +229,52 @@ final class ReaderSettings: ObservableObject {
         importShowCategory = d.bool(forKey: "reader.importShowCategory")
         importOpenAfter = d.bool(forKey: "reader.importOpenAfter")
         importNoDuplicate = d.bool(forKey: "reader.importNoDuplicate")
+        shelfGridColumns = d.object(forKey: "reader.shelfGridColumns") != nil ? d.integer(forKey: "reader.shelfGridColumns") : 4
+        shelfClickAction = d.string(forKey: "reader.shelfClickAction") ?? "阅读"
+        shelfLongPressMenu = d.string(forKey: "reader.shelfLongPressMenu") ?? "默认"
+        shelfTopRightMenu = d.string(forKey: "reader.shelfTopRightMenu") ?? "默认"
+        shelfOpenCoverAnimation = d.object(forKey: "reader.shelfOpenCoverAnimation") != nil ? d.bool(forKey: "reader.shelfOpenCoverAnimation") : false
+        shelfPreferCoverSet = d.object(forKey: "reader.shelfPreferCoverSet") != nil ? d.bool(forKey: "reader.shelfPreferCoverSet") : false
+        shelfCoverTapAction = d.string(forKey: "reader.shelfCoverTapAction") ?? "阅读"
+        shelfCoverFillMode = d.string(forKey: "reader.shelfCoverFillMode") ?? "保持比例"
+        shelfCategoryCoverTransparent = d.object(forKey: "reader.shelfCategoryCoverTransparent") != nil ? d.bool(forKey: "reader.shelfCategoryCoverTransparent") : false
+        shelfShowLikes = d.object(forKey: "reader.shelfShowLikes") != nil ? d.bool(forKey: "reader.shelfShowLikes") : false
+        shelfTopShowCategories = d.object(forKey: "reader.shelfTopShowCategories") != nil ? d.bool(forKey: "reader.shelfTopShowCategories") : false
+        shelfTopView = d.string(forKey: "reader.shelfTopView") ?? "默认"
+        themeApplyOnImport = d.object(forKey: "reader.themeApplyOnImport") != nil ? d.bool(forKey: "reader.themeApplyOnImport") : false
+        themeUseAssociatedReaderTheme = d.object(forKey: "reader.themeUseAssociatedReaderTheme") != nil ? d.bool(forKey: "reader.themeUseAssociatedReaderTheme") : false
+        themeDayReaderTheme = d.string(forKey: "reader.themeDayReaderTheme") ?? ""
+        themeNightReaderTheme = d.string(forKey: "reader.themeNightReaderTheme") ?? ""
+        themeRandomOnLaunch = d.object(forKey: "reader.themeRandomOnLaunch") != nil ? d.bool(forKey: "reader.themeRandomOnLaunch") : false
+        themeRandomScope = d.string(forKey: "reader.themeRandomScope") ?? "全部分类"
+        tabIconSize = d.string(forKey: "reader.tabIconSize") ?? "标准"
+        tabShowText = d.object(forKey: "reader.tabShowText") != nil ? d.bool(forKey: "reader.tabShowText") : true
+        tabBackgroundStyle = d.string(forKey: "reader.tabBackgroundStyle") ?? "原生样式"
+        tabHiddenItems = d.string(forKey: "reader.tabHiddenItems") ?? ""
+        highlightMenuMode = d.string(forKey: "reader.highlightMenuMode") ?? "简易"
+        highlightLineStyle = d.string(forKey: "reader.highlightLineStyle") ?? "实线"
+        highlightUnderlineStyle = d.string(forKey: "reader.highlightUnderlineStyle") ?? "实线"
+        highlightChapterTitle = d.object(forKey: "reader.highlightChapterTitle") != nil ? d.bool(forKey: "reader.highlightChapterTitle") : false
+        highlightThickness = d.object(forKey: "reader.highlightThickness") != nil ? d.double(forKey: "reader.highlightThickness") : 1.5
+        highlightTextDistance = d.object(forKey: "reader.highlightTextDistance") != nil ? d.double(forKey: "reader.highlightTextDistance") : 2
+        highlightOpacity = d.object(forKey: "reader.highlightOpacity") != nil ? d.double(forKey: "reader.highlightOpacity") : 1.0
+        highlightUnderlineFollowText = d.object(forKey: "reader.highlightUnderlineFollowText") != nil ? d.bool(forKey: "reader.highlightUnderlineFollowText") : true
+        highlightTailMark = d.object(forKey: "reader.highlightTailMark") != nil ? d.bool(forKey: "reader.highlightTailMark") : false
+        noteHighlightStyle = d.string(forKey: "reader.noteHighlightStyle") ?? "实线"
+        noteListUnderline = d.object(forKey: "reader.noteListUnderline") != nil ? d.bool(forKey: "reader.noteListUnderline") : true
+        noteUnderline = d.object(forKey: "reader.noteUnderline") != nil ? d.bool(forKey: "reader.noteUnderline") : true
+        readerMoreMenuSetting = d.string(forKey: "reader.readerMoreMenuSetting") ?? "默认"
+        readerHighlightMenuSetting = d.string(forKey: "reader.readerHighlightMenuSetting") ?? "简易"
+        readerSetAsMenuSetting = d.string(forKey: "reader.readerSetAsMenuSetting") ?? "默认"
+        chapterTitleHeight = d.string(forKey: "reader.chapterTitleHeight") ?? "标准"
+        chapterTitleAreaNumber = d.string(forKey: "reader.chapterTitleAreaNumber") ?? "页码"
+        readerMenuShowStatusBar = d.object(forKey: "reader.readerMenuShowStatusBar") != nil ? d.bool(forKey: "reader.readerMenuShowStatusBar") : true
+        readerStatusBarSetting = d.string(forKey: "reader.readerStatusBarSetting") ?? "默认"
+        tapTurnAnimation = d.string(forKey: "reader.tapTurnAnimation") ?? "无动画"
+        markReadAt100 = d.object(forKey: "reader.markReadAt100") != nil ? d.bool(forKey: "reader.markReadAt100") : true
+        volumeUpAction = d.string(forKey: "reader.volumeUpAction") ?? "下一页"
+        volumeDownAction = d.string(forKey: "reader.volumeDownAction") ?? "上一页"
+        chapterGenerateStrategy = d.string(forKey: "reader.chapterGenerateStrategy") ?? "自动"
     }
 
     var theme: ReaderTheme { ReaderThemeStore.shared.theme(for: themeKey) }

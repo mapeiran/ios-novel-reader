@@ -7,22 +7,29 @@ struct BookCoverView: View {
     var height: CGFloat = 120
     var cornerRadius: CGFloat = 6
 
+    @AppStorage("reader.shelfPreferCoverSet") private var preferCoverSet = false
+    @AppStorage("reader.shelfCoverFillMode") private var fillMode = "保持比例"
+
     var body: some View {
         Group {
-            if let data = book.coverData, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
+            if !preferCoverSet, let data = book.coverData, let image = UIImage(data: data) {
+                coverImage(image)
             } else if let def = BookCoverView.defaultCoverImage {
-                Image(uiImage: def)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
+                coverImage(def)
+            } else if let data = book.coverData, let image = UIImage(data: data) {
+                coverImage(image)
             } else {
                 generated
             }
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+    }
+
+    private func coverImage(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .aspectRatio(contentMode: fillMode == "填满" ? .fill : .fit)
     }
 
     static var defaultCoverImage: UIImage? {
