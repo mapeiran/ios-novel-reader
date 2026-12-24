@@ -32,6 +32,7 @@ struct ReaderSettingsContent: View {
                 Toggle("阅读界面显示章节标题", isOn: $settings.showChapterTitle)
                 Toggle("阅读菜单显示进度条", isOn: $settings.showReaderProgress)
                 Toggle("阅读菜单显示剩余时长", isOn: $settings.showReaderRemaining)
+                Toggle("阅读菜单显示书名", isOn: $settings.showReaderBookTitle)
                 Toggle("底部横条自动隐藏", isOn: $settings.readerBottomBarAutoHide)
                 Toggle("章节标题独立样式", isOn: $settings.chapterTitleSeparateStyle)
                 if settings.chapterTitleSeparateStyle {

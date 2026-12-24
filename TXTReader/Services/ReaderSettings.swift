@@ -90,6 +90,7 @@ final class ReaderSettings: ObservableObject {
     @Published var readerBottomLeft: String { didSet { defaults.set(readerBottomLeft, forKey: "reader.readerBottomLeft") } }
     @Published var readerBottomRight: String { didSet { defaults.set(readerBottomRight, forKey: "reader.readerBottomRight") } }
     @Published var showReaderProgress: Bool { didSet { defaults.set(showReaderProgress, forKey: "reader.showReaderProgress") } }
+    @Published var showReaderBookTitle: Bool { didSet { defaults.set(showReaderBookTitle, forKey: "reader.showReaderBookTitle") } }
     @Published var showReaderRemaining: Bool { didSet { defaults.set(showReaderRemaining, forKey: "reader.showReaderRemaining") } }
     @Published var readerBottomBarAutoHide: Bool { didSet { defaults.set(readerBottomBarAutoHide, forKey: "reader.readerBottomBarAutoHide") } }
     @Published var shelfCoverCorner: Bool { didSet { defaults.set(shelfCoverCorner, forKey: "reader.shelfCoverCorner") } }
@@ -146,6 +147,7 @@ final class ReaderSettings: ObservableObject {
         readerBottomLeft = d.string(forKey: "reader.readerBottomLeft") ?? "时间"
         readerBottomRight = d.string(forKey: "reader.readerBottomRight") ?? "页码"
         showReaderProgress = d.object(forKey: "reader.showReaderProgress") != nil ? d.bool(forKey: "reader.showReaderProgress") : true
+        showReaderBookTitle = d.bool(forKey: "reader.showReaderBookTitle")
         showReaderRemaining = d.object(forKey: "reader.showReaderRemaining") != nil ? d.bool(forKey: "reader.showReaderRemaining") : true
         readerBottomBarAutoHide = d.bool(forKey: "reader.readerBottomBarAutoHide")
         shelfCoverCorner = d.bool(forKey: "reader.shelfCoverCorner")

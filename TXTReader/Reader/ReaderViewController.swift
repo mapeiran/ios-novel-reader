@@ -356,7 +356,12 @@ final class ReaderViewController: UIViewController {
         remainingLabel.frame = CGRect(x: view.bounds.width - 16 - 180, y: 0, width: 180, height: 18)
         progressSlider.frame = CGRect(x: 16, y: 18, width: view.bounds.width - 32, height: 20)
         backButton.frame = CGRect(x: 8, y: top + 4, width: 36, height: 36)
-        titleLabel.frame = .zero
+        titleLabel.isHidden = !settings.showReaderBookTitle
+        if settings.showReaderBookTitle {
+            titleLabel.frame = CGRect(x: 60, y: top, width: max(0, view.bounds.width - 60 - bw * 4 - 8), height: h)
+        } else {
+            titleLabel.frame = .zero
+        }
 
         for (i, b) in [chapterButton, searchButton, bookmarkButton, speakButton].enumerated() {
             b.frame = CGRect(x: view.bounds.width - 8 - CGFloat(i + 1) * bw, y: top, width: bw, height: h)
@@ -536,6 +541,7 @@ final class ReaderViewController: UIViewController {
         let chapter = viewModel.chapters[currentChapter]
         let pages = viewModel.buildPages(forChapter: currentChapter)
         titleLabel.text = "\(viewModel.book.title) · \(chapter.title)"
+        titleLabel.isHidden = !settings.showReaderBookTitle
         let total = max(1, pages.count)
         let rec = viewModel.makeRecord(chapterIndex: currentChapter, pageIndex: currentPage)
         let pct = Int(rec.percent * 100)
