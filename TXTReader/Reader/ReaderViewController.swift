@@ -183,6 +183,7 @@ final class ReaderViewController: UIViewController {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override var prefersStatusBarHidden: Bool {
+        if controlsVisible { return !settings.readerMenuShowStatusBar }
         if settings.pageTurnStyle == .scroll { return !settings.scrollShowStatusBar }
         return !settings.showStatusBar
     }
@@ -472,6 +473,7 @@ final class ReaderViewController: UIViewController {
         cornerBottomLeft.isHidden = controlsVisible
         cornerBottomRight.isHidden = controlsVisible
         if controlsVisible { scheduleAutoHide() } else { autoHideWork?.cancel() }
+        setNeedsStatusBarAppearanceUpdate()
     }
 
     // MARK: - 自动熄屏
@@ -1019,7 +1021,7 @@ final class ReaderViewController: UIViewController {
         guard let vc = makePageController(chapter: next.chapter, page: next.page) else { return }
         currentChapter = next.chapter
         currentPage = next.page
-        pageViewController?.setViewControllers([vc], direction: navigationDirection(for: forward), animated: true)
+        pageViewController?.setViewControllers([vc], direction: navigationDirection(for: forward), animated: settings.tapTurnAnimation != "无动画")
         pageDidChange()
     }
 
@@ -1072,11 +1074,13 @@ final class ReaderViewController: UIViewController {
 
     /// 给页面 attributed string 叠加划线底色
     private func highlightUnderlineStyleValue() -> Int {
+        var style: NSUnderlineStyle = settings.highlightThickness >= 2 ? .thick : .single
         switch settings.highlightLineStyle {
-        case "虚线": return NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDash.rawValue
-        case "波浪线": return NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue
-        default: return NSUnderlineStyle.thick.rawValue
+        case "虚线": style.insert(.patternDash)
+        case "波浪线": style.insert(.patternDot)
+        default: break
         }
+        return style.rawValue
     }
 
     private func displayContent(for page: PageModel) -> NSAttributedString {

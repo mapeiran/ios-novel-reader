@@ -110,7 +110,7 @@ struct ReaderMarksView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             if !note.quote.isEmpty {
-                                Text(note.quote).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                                Text(note.quote).font(.caption).foregroundColor(.secondary).lineLimit(2).underline(settings.noteUnderline)
                             }
                             Text(note.comment).underline(settings.noteListUnderline)
                             Text(note.createdAt, style: .date).font(.caption2).foregroundColor(.secondary)

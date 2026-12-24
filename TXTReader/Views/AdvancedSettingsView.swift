@@ -98,12 +98,6 @@ struct InterfaceSettingsView: View {
                 NavigationLink("阅读界面更多菜单设置") { ReaderMenuConfigView(title: "阅读界面更多菜单设置") }
                 NavigationLink("阅读界面划线菜单设置") { ReaderMenuConfigView(title: "阅读界面划线菜单设置") }
                 NavigationLink("阅读界面设为菜单设置") { ReaderMenuConfigView(title: "阅读界面设为菜单设置") }
-                Picker("章节标题高度", selection: $settings.chapterTitleHeight) {
-                    Text("标准").tag("标准"); Text("全高").tag("全高")
-                }
-                Picker("章节标题区数字", selection: $settings.chapterTitleAreaNumber) {
-                    Text("无").tag("无"); Text("页码").tag("页码"); Text("字数").tag("字数")
-                }
                 Toggle("阅读菜单显示状态栏", isOn: $settings.readerMenuShowStatusBar)
                 NavigationLink("阅读界面状态栏设置") { ReaderStatusBarSettingView() }
             }
