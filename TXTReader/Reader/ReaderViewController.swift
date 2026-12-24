@@ -1108,8 +1108,17 @@ final class ReaderViewController: UIViewController {
                 m.addAttribute(.backgroundColor, value: color.withAlphaComponent(0.35 * settings.highlightOpacity), range: range)
             }
             if settings.highlightUnderline {
-                m.addAttribute(.underlineStyle, value: highlightUnderlineStyleValue(), range: range)
-                m.addAttribute(.underlineColor, value: color.withAlphaComponent(settings.highlightOpacity), range: range)
+                let ur = settings.highlightUnderlineFollowText ? range : (m.string as NSString).lineRange(for: range)
+                m.addAttribute(.underlineStyle, value: highlightUnderlineStyleValue(), range: ur)
+                m.addAttribute(.underlineColor, value: color.withAlphaComponent(settings.highlightOpacity), range: ur)
+            }
+        }
+        if settings.highlightTailMark {
+            for h in applicable.sorted(by: { $0.charOffset > $1.charOffset }) {
+                let localEnd = h.charOffset + h.length - pageStart
+                guard localEnd > 0, localEnd <= m.length else { continue }
+                let color = (UIColor(hexString: h.colorHex) ?? .systemYellow).withAlphaComponent(settings.highlightOpacity)
+                m.insert(NSAttributedString(string: "▍", attributes: [.foregroundColor: color, .font: UIFont.systemFont(ofSize: 10)]), at: localEnd)
             }
         }
 
