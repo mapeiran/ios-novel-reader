@@ -50,6 +50,8 @@ struct BookshelfView: View {
     @State private var batchReplace = ""
     @State private var showScriptDialog = false
     @State private var didAutoOpen = false
+    @State private var importedIDs: [UUID] = []
+    @State private var showImportCategoryPrompt = false
     @State private var showZipPasswordPrompt = false
     @State private var zipPassword = ""
     @State private var pendingZipURL: URL?
@@ -210,6 +212,13 @@ struct BookshelfView: View {
             }
             .confirmationDialog("删除选中的 \(selectedIDs.count) 本书？", isPresented: $showBatchDeleteConfirm, titleVisibility: .visible) {
                 Button("删除", role: .destructive) { batchDelete() }
+                Button("取消", role: .cancel) {}
+            }
+            .confirmationDialog("为导入的书选择分类", isPresented: $showImportCategoryPrompt, titleVisibility: .visible) {
+                Button("不分类") { assignImportCategory(nil) }
+                ForEach(categoryStore.categories) { c in
+                    Button(categoryStore.path(of: c)) { assignImportCategory(c.id) }
+                }
                 Button("取消", role: .cancel) {}
             }
             .alert("压缩包有密码", isPresented: $showZipPasswordPrompt) {
@@ -750,6 +759,16 @@ struct BookshelfView: View {
         .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
     }
 
+    private func assignImportCategory(_ id: UUID?) {
+        for bid in importedIDs {
+            if var b = library.books.first(where: { $0.id == bid }) {
+                b.categoryID = id
+                library.update(b)
+            }
+        }
+        importedIDs = []
+    }
+
     private func handleImport(_ result: Result<[URL], Error>) {
         switch result {
         case .failure(let error):
@@ -761,6 +780,7 @@ struct BookshelfView: View {
                 let service = BookImportService(storage: library.storage)
                 var ok = 0, fail = 0
                 var lastImported: Book? = nil
+                var newBooks: [Book] = []
                 for url in urls {
                     if url.pathExtension.lowercased() == "zip" {
                         do {
@@ -768,6 +788,7 @@ struct BookshelfView: View {
                             for (book, chapters) in list {
                                 await MainActor.run { library.add(book, chapters: chapters) }
                             }
+                            newBooks.append(contentsOf: list.map { $0.0 })
                             ok += list.count
                             if list.isEmpty { fail += 1 }
                         } catch let ze as ZipError where ze == ZipError.passwordRequired {
@@ -789,6 +810,7 @@ struct BookshelfView: View {
                             library.add(book, chapters: chapters)
                             lastImported = book
                         }
+                        newBooks.append(book)
                         ok += 1
                     } catch { fail += 1 }
                 }
@@ -796,6 +818,10 @@ struct BookshelfView: View {
                     importing = false
                     if fail > 0 { message = "成功 \(ok) 本，失败 \(fail) 本" }
                     if settings.importOpenAfter, let b = lastImported { readingBook = b }
+                    if settings.importShowCategory, !newBooks.isEmpty, !categoryStore.categories.isEmpty {
+                        importedIDs = newBooks.map { $0.id }
+                        showImportCategoryPrompt = true
+                    }
                 }
             }
         }
