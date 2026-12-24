@@ -304,32 +304,97 @@ struct AboutView: View {
 }
 
 /// 书架顶部搜索框弹出的搜索页
+enum ShelfSearchType: String, CaseIterable, Identifiable {
+    case all = "全部"
+    case name = "书名"
+    case category = "分类"
+    case author = "作者"
+    case tag = "标签"
+    case note = "笔记"
+    case review = "书评"
+    case intro = "简介"
+    case role = "角色"
+    var id: String { rawValue }
+}
+
 struct ShelfSearchSheet: View {
     @EnvironmentObject var library: LibraryStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appPalette) private var palette
     @State private var query = ""
+    @State private var searchType: ShelfSearchType = .name
     @State private var readingBook: Book?
+
+    private func matches(_ book: Book, _ q: String) -> Bool {
+        switch searchType {
+        case .all:
+            return book.title.localizedCaseInsensitiveContains(q)
+                || (book.author ?? "").localizedCaseInsensitiveContains(q)
+                || book.tags.contains { $0.localizedCaseInsensitiveContains(q) }
+                || (book.review ?? "").localizedCaseInsensitiveContains(q)
+        case .name:
+            return book.title.localizedCaseInsensitiveContains(q)
+        case .author:
+            return (book.author ?? "").localizedCaseInsensitiveContains(q)
+        case .category:
+            if let cid = book.categoryID,
+               let c = CategoryStore.shared.categories.first(where: { $0.id == cid }) {
+                return CategoryStore.shared.path(of: c).localizedCaseInsensitiveContains(q)
+            }
+            return false
+        case .tag:
+            return book.tags.contains { $0.localizedCaseInsensitiveContains(q) }
+        case .note:
+            if NoteStore.shared.notes.contains(where: { $0.bookId == book.id && ($0.quote + $0.comment).localizedCaseInsensitiveContains(q) }) { return true }
+            return HighlightStore.shared.highlights.contains(where: { $0.bookId == book.id && ($0.quote + $0.note).localizedCaseInsensitiveContains(q) })
+        case .review:
+            return (book.review ?? "").localizedCaseInsensitiveContains(q)
+        case .intro:
+            return (book.review ?? "").localizedCaseInsensitiveContains(q)
+        case .role:
+            return (book.roles ?? []).contains { $0.name.localizedCaseInsensitiveContains(q) }
+        }
+    }
 
     private var results: [Book] {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q.isEmpty { return library.books }
-        return library.books.filter { $0.title.localizedCaseInsensitiveContains(q) || ($0.author ?? "").localizedCaseInsensitiveContains(q) }
+        return library.books.filter { matches($0, q) }
     }
 
     var body: some View {
         NavigationStack {
-            List(results) { book in
-                Button { readingBook = book } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(book.title).foregroundColor(palette.textPrimary)
-                        Text("\(book.chapterCount) 章 · \(String(format: "%.1f%%", book.progress * 100))")
-                            .font(.caption).foregroundColor(palette.textSecondary)
+            VStack(spacing: 0) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(ShelfSearchType.allCases) { t in
+                            Button { searchType = t } label: {
+                                Text(t.rawValue)
+                                    .font(.system(size: 13, weight: searchType == t ? .semibold : .regular))
+                                    .foregroundColor(searchType == t ? .white : palette.textSecondary)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(searchType == t ? palette.brand : palette.backgroundSecondary, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
                 }
-                .buttonStyle(.plain)
+
+                List(results) { book in
+                    Button { readingBook = book } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(book.title).foregroundColor(palette.textPrimary)
+                            Text("\(book.chapterCount) 章 · \(String(format: "%.1f%%", book.progress * 100))")
+                                .font(.caption).foregroundColor(palette.textSecondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .searchable(text: $query, prompt: "搜索书名 / 作者")
+            .searchable(text: $query, prompt: "搜索")
             .navigationTitle("搜索")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
             .fullScreenCover(item: $readingBook) { book in

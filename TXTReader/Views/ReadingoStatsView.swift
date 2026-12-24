@@ -19,6 +19,10 @@ struct ReadingoStatsView: View {
 
     private let calendar = Calendar.current
 
+    private var wordsRead: Int {
+        library.books.reduce(0) { $0 + Int(Double($1.totalChars) * max(0, min(1, $1.progress))) }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -66,7 +70,7 @@ struct ReadingoStatsView: View {
     private var totalContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             cardGrid(seconds: store.stats.totalSeconds, docs: store.bookCount,
-                     pages: store.stats.totalPages, words: 0)
+                     pages: store.stats.totalPages, words: wordsRead)
             chart14Card
             heat30Card
             topFilesCard
@@ -80,7 +84,8 @@ struct ReadingoStatsView: View {
             statCard("总阅读时长", t.0, t.1, "clock.fill", .orange)
             statCard("阅读文档数", "\(docs)", "文件", "doc.text.fill", .green)
             statCard("翻页次数", "\(pages)", "页", "book.pages.fill", .purple)
-            statCard("阅读字数", "\(words)", "字", "a.square.fill", .blue)
+            let wv = words >= 10000 ? (String(format: "%.1f", Double(words) / 10000), "万字") : ("\(words)", "字")
+            statCard("阅读字数", wv.0, wv.1, "a.square.fill", .blue)
         }
     }
 
@@ -306,7 +311,7 @@ struct ReadingoStatsView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 90)
             } else {
-                cardGrid(seconds: rangeSeconds, docs: store.bookCount, pages: rangeStats.pages, words: 0)
+                cardGrid(seconds: rangeSeconds, docs: store.bookCount, pages: rangeStats.pages, words: wordsRead)
             }
         }
     }

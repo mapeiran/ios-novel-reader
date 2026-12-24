@@ -14,6 +14,9 @@ enum ShelfLayoutMode: String, CaseIterable, Identifiable {
     case list = "列表"
     case waterfall = "瀑布流"
     case large = "大列表"
+    case detail = "详情列表"
+    case minimal = "极简"
+    case spine = "书脊"
     var id: String { rawValue }
 }
 
@@ -36,6 +39,14 @@ struct BookshelfView: View {
     @State private var message: String?
     @AppStorage("shelfLayout") private var layout: ShelfLayoutMode = .grid
     @AppStorage("shelfShowCategories") private var showCategoryChips = false
+    @State private var filterProgress = "全部"
+    @State private var filterSize = "全部"
+    @State private var filterFormat = "全部"
+    @State private var filterWordCount = "全部"
+
+    private var hasExtraFilters: Bool {
+        filterProgress != "全部" || filterSize != "全部" || filterFormat != "全部" || filterWordCount != "全部"
+    }
     @State private var detailBook: Book?
     @State private var tagFilter: String?
     @State private var categoryFilter: ShelfCategoryFilter = .all
@@ -85,6 +96,32 @@ struct BookshelfView: View {
             list = list.filter { b in
                 if let cid = b.categoryID { return ids.contains(cid) }
                 return false
+            }
+        }
+        if hasExtraFilters {
+            switch filterProgress {
+            case "未读": list = list.filter { $0.progress <= 0.001 }
+            case "在读": list = list.filter { $0.progress > 0.001 && $0.progress < 0.995 }
+            case "已读完": list = list.filter { $0.progress >= 0.995 }
+            default: break
+            }
+            switch filterSize {
+            case "小于1MB": list = list.filter { $0.fileSize < 1_000_000 }
+            case "1-5MB": list = list.filter { $0.fileSize >= 1_000_000 && $0.fileSize <= 5_000_000 }
+            case "大于5MB": list = list.filter { $0.fileSize > 5_000_000 }
+            default: break
+            }
+            if filterFormat != "全部" {
+                list = list.filter { b in
+                    let e = (b.filePath as NSString).pathExtension.uppercased()
+                    return (e.isEmpty ? "TXT" : e) == filterFormat
+                }
+            }
+            switch filterWordCount {
+            case "小于10万": list = list.filter { $0.totalChars < 100_000 }
+            case "10-50万": list = list.filter { $0.totalChars >= 100_000 && $0.totalChars <= 500_000 }
+            case "大于50万": list = list.filter { $0.totalChars > 500_000 }
+            default: break
             }
         }
         switch sort {
@@ -156,6 +193,9 @@ struct BookshelfView: View {
                         case .list: list
                         case .waterfall: waterfall
                         case .large: largeList
+                        case .detail: detailList
+                        case .minimal: minimalList
+                        case .spine: spineList
                         }
                     }
                 }
@@ -187,7 +227,11 @@ struct BookshelfView: View {
                 }
                 .environmentObject(library)
             }
-            .onAppear { migrateLegacyFolders(); autoOpenLastReadIfNeeded() }
+            .onAppear {
+                let a = ProcessInfo.processInfo.arguments
+                if let i = a.firstIndex(of: "-shelfLayout"), i + 1 < a.count, let m = ShelfLayoutMode(rawValue: a[i + 1]) { layout = m }
+                migrateLegacyFolders(); autoOpenLastReadIfNeeded()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .readingoShelfSelect)) { _ in
                 selectionMode.toggle()
                 if !selectionMode { selectedIDs.removeAll() }
@@ -473,9 +517,27 @@ struct BookshelfView: View {
                         Button("标签：\(tag)") { tagFilter = tag }
                     }
                 }
+                Divider()
+                Picker("阅读进度", selection: $filterProgress) {
+                    Text("全部").tag("全部"); Text("未读").tag("未读"); Text("在读").tag("在读"); Text("已读完").tag("已读完")
+                }
+                Picker("大小", selection: $filterSize) {
+                    Text("全部").tag("全部"); Text("小于1MB").tag("小于1MB"); Text("1-5MB").tag("1-5MB"); Text("大于5MB").tag("大于5MB")
+                }
+                Picker("格式", selection: $filterFormat) {
+                    Text("全部").tag("全部"); Text("TXT").tag("TXT"); Text("EPUB").tag("EPUB"); Text("DOCX").tag("DOCX"); Text("HTML").tag("HTML")
+                }
+                Picker("字数", selection: $filterWordCount) {
+                    Text("全部").tag("全部"); Text("小于10万").tag("小于10万"); Text("10-50万").tag("10-50万"); Text("大于50万").tag("大于50万")
+                }
+                if hasExtraFilters {
+                    Button("清除筛选") {
+                        filterProgress = "全部"; filterSize = "全部"; filterFormat = "全部"; filterWordCount = "全部"
+                    }
+                }
             } label: {
                 HStack(spacing: 4) {
-                    Text(filterLabel).font(.system(size: 15, weight: .semibold)).foregroundColor(palette.textPrimary)
+                    Text(hasExtraFilters ? "\(filterLabel) · 已筛选" : filterLabel).font(.system(size: 15, weight: .semibold)).foregroundColor(palette.textPrimary)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundColor(palette.textPrimary)
                 }
             }
@@ -688,6 +750,118 @@ struct BookshelfView: View {
                 if let last = book.lastReadAt { Text(last, style: .date).font(.caption2).foregroundColor(palette.textTertiary) }
             }
         }
+    }
+
+
+    // MARK: - Readingo 风格 详情列表 / 极简 / 书脊
+
+    private func byteText(_ n: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
+    }
+
+    private func extName(_ book: Book) -> String {
+        (book.filePath as NSString).pathExtension.uppercased()
+    }
+
+    private var detailList: some View {
+        List(displayedBooks) { book in
+            Button {
+                if selectionMode { toggleSelection(book) } else { readingBook = book }
+            } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    if selectionMode {
+                        Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
+                    }
+                    BookCoverView(book: book, width: 46, height: 62)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(book.title).font(.subheadline.weight(.semibold)).foregroundColor(palette.textPrimary).lineLimit(2)
+                        Text(book.author?.isEmpty == false ? (book.author ?? "") : "未知作者")
+                            .font(.caption).foregroundColor(palette.textSecondary)
+                        Text("\(book.chapterCount) 章 · \(byteText(book.fileSize)) · \(extName(book))")
+                            .font(.caption2).foregroundColor(palette.textTertiary)
+                        HStack(spacing: 6) {
+                            Text(progressLabel(book)).font(.caption2).foregroundColor(palette.brand)
+                            if let last = book.lastReadAt {
+                                Text(last, style: .date).font(.caption2).foregroundColor(palette.textTertiary)
+                            }
+                            if !book.tags.isEmpty {
+                                Text(book.tags.prefix(2).joined(separator: " "))
+                                    .font(.caption2).foregroundColor(palette.textTertiary)
+                            }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .buttonStyle(.plain)
+            .contextMenu { contextMenu(book) }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(palette.background)
+    }
+
+    private var minimalList: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(displayedBooks) { book in
+                    Button {
+                        if selectionMode { toggleSelection(book) } else { readingBook = book }
+                    } label: {
+                        HStack {
+                            Text(book.title).font(.system(size: 15)).foregroundColor(palette.textPrimary).lineLimit(1)
+                            Spacer()
+                            Text(progressLabel(book)).font(.caption2).foregroundColor(palette.textTertiary)
+                        }
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 16)
+                        .overlay(alignment: .bottom) { Divider().opacity(0.5) }
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu { contextMenu(book) }
+                }
+            }
+        }
+        .background(palette.background)
+    }
+
+    private func spineColor(_ book: Book) -> Color {
+        var seed = 0
+        for s in book.title.unicodeScalars { seed = (seed &* 31 &+ Int(s.value)) & 0x7fffffff }
+        return Color(hue: Double(seed % 360) / 360, saturation: 0.45, brightness: 0.68)
+    }
+
+    private func spineText(_ title: String) -> String {
+        Array(title.prefix(10)).map(String.init).joined(separator: "\n")
+    }
+
+    private var spineList: some View {
+        ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 8), spacing: 10) {
+                ForEach(displayedBooks) { book in
+                    Button {
+                        if selectionMode { toggleSelection(book) } else { readingBook = book }
+                    } label: {
+                        ZStack(alignment: .top) {
+                            RoundedRectangle(cornerRadius: 4).fill(spineColor(book))
+                            Text(spineText(book.title))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(.white)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(14)
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 2)
+                        }
+                        .frame(height: 170)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu { contextMenu(book) }
+                }
+            }
+            .padding(14)
+        }
+        .background(palette.background)
     }
 
     @ViewBuilder
