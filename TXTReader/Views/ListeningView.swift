@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 /// Readingo iPhone 风格「听书」页
 struct ListeningView: View {
@@ -27,6 +28,7 @@ struct ListeningView: View {
     @State private var filterSpecialText = ""
     @State private var errorMessage: String?
     @State private var timerID = 0
+    @State private var interruptedWhilePlaying = false
 
     init(book: Book, viewModel: ReaderViewModel, initialChapter: Int, initialOffset: Int,
          onLocate: @escaping (Int) -> Void, onClose: @escaping () -> Void) {
@@ -70,6 +72,9 @@ struct ListeningView: View {
             }
         }
         .onDisappear { speech.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
+            handleAudioInterruption(note)
+        }
         .sheet(isPresented: $showSettings) { settingsSheet }
         .sheet(isPresented: $showTOC) { tocSheet }
         .alert("听书失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -284,6 +289,28 @@ struct ListeningView: View {
         isPlaying = false
         loadChapter(target)
         if wasPlaying { startSpeaking() }
+    }
+
+    private func handleAudioInterruption(_ note: Notification) {
+        guard let info = note.userInfo,
+              let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        if type == .began {
+            interruptedWhilePlaying = isPlaying
+            if isPlaying {
+                speech.stop()
+                isPlaying = false
+            }
+        } else if type == .ended {
+            let rawOpts = info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let opts = AVAudioSession.InterruptionOptions(rawValue: rawOpts)
+            if interruptedWhilePlaying && settings.ttsResumeAfterInterruption {
+                try? AVAudioSession.sharedInstance().setActive(true)
+                if speech.isPaused { speech.togglePause(); isPlaying = true }
+                else { startSpeaking() }
+            }
+            interruptedWhilePlaying = false
+        }
     }
 
     private func startTimerIfNeeded() {

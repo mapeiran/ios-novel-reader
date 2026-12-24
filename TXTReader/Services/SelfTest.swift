@@ -184,6 +184,9 @@ enum SelfTest {
         let ch = SpeechService.chunks(of: long)
         check("speech.chunks", ch.count > 1 && ch.allSatisfy { $0.count <= 810 })
         check("speech.chunksJoin", ch.joined() == long)
+        check("speech.filterReplace", TTSTextFilter.apply("婷婷说你听听", replacements: "婷婷=听听", specialChars: "") == "听听说你听听")
+        check("speech.filterChars", TTSTextFilter.apply("正文【求票】继续", replacements: "", specialChars: "【求票】") == "正文继续")
+        check("speech.filterEmpty", TTSTextFilter.apply("【求票】", replacements: "", specialChars: "【求票】").isEmpty)
     }
 
     private static func testSettingsSanity() {

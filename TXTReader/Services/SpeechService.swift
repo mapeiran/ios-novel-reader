@@ -127,6 +127,7 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     func togglePause() {
+        try? AVAudioSession.sharedInstance().setActive(true)
         if isRemote {
             guard let p = audioPlayer else { return }
             if isPaused { p.play(); isPaused = false }
