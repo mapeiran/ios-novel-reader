@@ -66,9 +66,7 @@ struct ThemeSettingsView: View {
                 Toggle("启动时随机切换主题", isOn: $settings.themeRandomOnLaunch)
                 Picker("随机主题范围", selection: $settings.themeRandomScope) {
                     Text("全部分类").tag("全部分类")
-                    ForEach(categoryStore.categories) { c in
-                        Text(c.name).tag(c.name)
-                    }
+                    ForEach(AppTheme.all) { t in Text(t.title).tag(t.title) }
                 }
                 Text("勾选分类将参与书架菜单与启动时的随机主题切换，未勾选分类将被排除。")
                     .font(.caption).foregroundColor(.secondary)
@@ -179,6 +177,73 @@ struct ReaderStatusBarSettingView: View {
             }
         }
         .navigationTitle("阅读界面状态栏设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+
+/// 阅读界面更多菜单设置
+struct ReaderMoreMenuConfigView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("阅读界面更多菜单设置") {
+                Toggle("阅读菜单显示进度条", isOn: $settings.showReaderProgress)
+                Toggle("阅读菜单显示剩余时长", isOn: $settings.showReaderRemaining)
+                Toggle("阅读菜单显示书名", isOn: $settings.showReaderBookTitle)
+                Toggle("阅读菜单显示状态栏", isOn: $settings.readerMenuShowStatusBar)
+                Toggle("底部横条自动隐藏", isOn: $settings.readerBottomBarAutoHide)
+                Toggle("滑动条显示按钮", isOn: $settings.sliderShowButtons)
+            }
+        }
+        .navigationTitle("阅读界面更多菜单设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 阅读界面划线菜单设置
+struct ReaderHighlightMenuConfigView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("阅读界面划线菜单设置") {
+                Picker("划线菜单设置", selection: $settings.highlightMenuMode) {
+                    Text("简易").tag("简易"); Text("进阶").tag("进阶")
+                }
+                Toggle("显示划线", isOn: $settings.showHighlights)
+                Toggle("划线显示下划线", isOn: $settings.highlightUnderline)
+                Toggle("划线显示背景色", isOn: $settings.highlightBackground)
+                Toggle("在划线尾部显示标识", isOn: $settings.highlightTailMark)
+                Toggle("笔记下划线", isOn: $settings.noteUnderline)
+            }
+        }
+        .navigationTitle("阅读界面划线菜单设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 阅读界面设为菜单设置
+struct ReaderSetAsMenuConfigView: View {
+    @EnvironmentObject var settings: ReaderSettings
+
+    var body: some View {
+        Form {
+            Section("阅读界面设为菜单设置") {
+                Picker("阅读菜单样式", selection: $settings.readerMenuStyle) {
+                    Text("现代样式").tag("现代样式"); Text("传统样式").tag("传统样式")
+                }
+                Picker("顶栏下拉菜单样式", selection: $settings.topBarDropdownStyle) {
+                    Text("现代样式").tag("现代样式"); Text("传统样式").tag("传统样式")
+                }
+                Toggle("阅读界面显示章节标题", isOn: $settings.showChapterTitle)
+                Picker("章节标题对齐", selection: $settings.chapterTitleAlignment) {
+                    Text("居中").tag("居中"); Text("左对齐").tag("左对齐"); Text("右对齐").tag("右对齐")
+                }
+            }
+        }
+        .navigationTitle("阅读界面设为菜单设置")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

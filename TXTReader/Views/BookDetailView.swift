@@ -95,6 +95,13 @@ struct BookDetailView: View {
                         .frame(minHeight: 70)
                 }
 
+                Section("简介") {
+                    TextEditor(text: Binding(
+                        get: { book.summary ?? "" },
+                        set: { book.summary = $0; library.update(book) }))
+                        .frame(minHeight: 70)
+                }
+
                 Section("标签") {
                     if book.tags.isEmpty {
                         Text("暂无标签").foregroundColor(.secondary)

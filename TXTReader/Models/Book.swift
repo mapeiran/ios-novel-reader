@@ -32,6 +32,8 @@ struct Book: Codable, Identifiable, Hashable {
     var coverData: Data?
     /// 书评（可选）
     var review: String?
+    /// 简介（可选）
+    var summary: String?
     /// 分类文件夹（可选）
     var folder: String?
     /// 书架置顶（可选，nil = false）

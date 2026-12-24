@@ -13,4 +13,6 @@ struct ReadingStats: Codable {
     var totalSeconds: Double = 0
     var totalPages: Int = 0
     var openedBookIDs: [String] = []
+    /// 每天打开过的书（按时间段统计阅读文档数）
+    var dailyBookIDs: [String: [String]]? = nil
 }

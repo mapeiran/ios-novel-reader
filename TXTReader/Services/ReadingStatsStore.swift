@@ -66,8 +66,14 @@ final class ReadingStatsStore: ObservableObject {
         save()
     }
 
-    func addWords(_ n: Int) {
+    func addWords(_ n: Int, pageKey: String) {
         guard n > 0 else { return }
+        if !pageKey.isEmpty {
+            var seen = Set(UserDefaults.standard.stringArray(forKey: "stats.countedPages") ?? [])
+            if seen.contains(pageKey) { return }
+            seen.insert(pageKey)
+            UserDefaults.standard.set(Array(seen), forKey: "stats.countedPages")
+        }
         let key = Self.dayKey()
         var d = stats.daily[key] ?? DailyReadingStat()
         d.words = (d.words ?? 0) + n
@@ -80,10 +86,21 @@ final class ReadingStatsStore: ObservableObject {
     }
 
     func noteOpened(_ id: UUID) {
+        var changed = false
         if !stats.openedBookIDs.contains(id.uuidString) {
             stats.openedBookIDs.append(id.uuidString)
-            save()
+            changed = true
         }
+        let key = Self.dayKey()
+        var d = stats.dailyBookIDs ?? [:]
+        var arr = d[key] ?? []
+        if !arr.contains(id.uuidString) {
+            arr.append(id.uuidString)
+            d[key] = arr
+            stats.dailyBookIDs = d
+            changed = true
+        }
+        if changed { save() }
     }
 
     var todaySeconds: Double { stats.daily[Self.dayKey()]?.seconds ?? 0 }

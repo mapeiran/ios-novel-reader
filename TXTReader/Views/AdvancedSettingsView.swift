@@ -95,9 +95,9 @@ struct InterfaceSettingsView: View {
                 }
             }
             Section("阅读界面") {
-                NavigationLink("阅读界面更多菜单设置") { ReaderMenuConfigView(title: "阅读界面更多菜单设置") }
-                NavigationLink("阅读界面划线菜单设置") { ReaderMenuConfigView(title: "阅读界面划线菜单设置") }
-                NavigationLink("阅读界面设为菜单设置") { ReaderMenuConfigView(title: "阅读界面设为菜单设置") }
+                NavigationLink("阅读界面更多菜单设置") { ReaderMoreMenuConfigView() }
+                NavigationLink("阅读界面划线菜单设置") { ReaderHighlightMenuConfigView() }
+                NavigationLink("阅读界面设为菜单设置") { ReaderSetAsMenuConfigView() }
                 Toggle("阅读菜单显示状态栏", isOn: $settings.readerMenuShowStatusBar)
                 NavigationLink("阅读界面状态栏设置") { ReaderStatusBarSettingView() }
             }

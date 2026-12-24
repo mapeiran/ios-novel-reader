@@ -222,7 +222,7 @@ struct ReadingoStatsView: View {
             if topFiles.isEmpty {
                 Text("暂无数据").font(.system(size: 13)).foregroundColor(palette.textTertiary).padding(.vertical, 10)
             } else {
-                ForEach(Array(topFiles.prefix(5).enumerated()), id: \.offset) { _, f in
+                ForEach(Array(topFiles.prefix(10).enumerated()), id: \.offset) { _, f in
                     HStack {
                         Text(f.title).font(.system(size: 14)).lineLimit(1).foregroundColor(palette.textPrimary)
                         Spacer()
@@ -239,7 +239,7 @@ struct ReadingoStatsView: View {
 
     private var shareText: String {
         let mins = Int(store.stats.totalSeconds / 60)
-        return "我在 TXT阅读器 已阅读 \(mins) 分钟 · \(store.stats.totalPages) 页 · \(totalWords) 字"
+        return "我在 TXT阅读器 已阅读 \(mins) 分钟 · \(store.stats.totalPages) 页 · \(totalWords) 字 · \(store.bookCount) 本书"
     }
 
     private var shareCard: some View {
@@ -278,6 +278,19 @@ struct ReadingoStatsView: View {
         case .total:
             return (store.stats.totalSeconds, store.stats.totalPages)
         }
+    }
+
+    private var rangeDocsValue: Int {
+        guard let daily = store.stats.dailyBookIDs else { return store.bookCount }
+        var ids = Set<String>()
+        switch period {
+        case .day: ids = Set(daily[ReadingStatsStore.dayKey(selectedDay)] ?? [])
+        case .week: for k in calendarWeekKeys { ids.formUnion(daily[k] ?? []) }
+        case .month: for (k, v) in daily where k.hasPrefix(monthKey) { ids.formUnion(v) }
+        case .year: for (k, v) in daily where k.hasPrefix(yearKey) { ids.formUnion(v) }
+        case .total: return store.bookCount
+        }
+        return ids.count
     }
 
     private var rangeWordsValue: Int {
@@ -340,7 +353,7 @@ struct ReadingoStatsView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 90)
             } else {
-                cardGrid(seconds: rangeSeconds, docs: store.bookCount, pages: rangeStats.pages, words: rangeWordsValue)
+                cardGrid(seconds: rangeSeconds, docs: rangeDocsValue, pages: rangeStats.pages, words: rangeWordsValue)
             }
         }
     }

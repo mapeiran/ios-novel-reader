@@ -115,6 +115,11 @@ struct FilesView: View {
 
     private var uncategorized: [Book] { library.books.filter { $0.categoryID == nil } }
 
+    private func booksWithSource(_ source: String) -> [Book] {
+        let ids = ImportSourceStore.shared.bookIDs(source)
+        return library.books.filter { ids.contains($0.id.uuidString) }
+    }
+
     private var docsFilesCount: Int {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let items = (try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
@@ -126,9 +131,15 @@ struct FilesView: View {
             Section("手机上的文件") {
                 NavigationLink { BookFileList(title: "所有文件", books: library.books) } label: { fileRow("所有文件", library.books.count) }
                 NavigationLink { BookFileList(title: "应用文档目录下的文件", books: []) } label: { fileRow("应用文档目录下的文件", docsFilesCount) }
-                plainRow("从其它应用打开的文件", 0)
-                plainRow("解压压缩的文件", 0)
-                plainRow("使用 WiFi 上传的文件", 0)
+                NavigationLink { BookFileList(title: "从其它应用打开的文件", books: booksWithSource("other")) } label: {
+                    fileRow("从其它应用打开的文件", booksWithSource("other").count)
+                }
+                NavigationLink { BookFileList(title: "解压压缩的文件", books: booksWithSource("zip")) } label: {
+                    fileRow("解压压缩的文件", booksWithSource("zip").count)
+                }
+                NavigationLink { BookFileList(title: "使用 WiFi 上传的文件", books: booksWithSource("wifi")) } label: {
+                    fileRow("使用 WiFi 上传的文件", booksWithSource("wifi").count)
+                }
             }
             Section("未分类") {
                 NavigationLink { BookFileList(title: "未分类", books: uncategorized) } label: { fileRow("未分类", uncategorized.count) }

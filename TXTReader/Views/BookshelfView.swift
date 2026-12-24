@@ -37,6 +37,7 @@ struct BookshelfView: View {
     @State private var openingBook: Book?
     @State private var showImporter = false
     @State private var importing = false
+    @Namespace private var coverNS
     @State private var message: String?
     @AppStorage("shelfLayout") private var layout: ShelfLayoutMode = .grid
     @AppStorage("shelfShowCategories") private var showCategoryChips = false
@@ -216,6 +217,7 @@ struct BookshelfView: View {
                         Color.black.opacity(0.35).ignoresSafeArea()
                         BookCoverView(book: ob, width: 210, height: 277, cornerRadius: settings.shelfCoverCorner ? 10 : 0)
                             .shadow(radius: 16)
+                            .matchedGeometryEffect(id: "cover-\(ob.id)", in: coverNS)
                     }
                     .transition(.opacity)
                 }
@@ -316,6 +318,7 @@ struct BookshelfView: View {
                 for (book, chapters) in list {
                     await MainActor.run { library.add(book, chapters: chapters) }
                 }
+                for b in list { ImportSourceStore.shared.mark(bookID: b.0.id, source: "zip") }
                 await MainActor.run {
                     importing = false
                     message = list.isEmpty ? "密码错误或没有可导入的文件" : "已导入 \(list.count) 本"
@@ -776,6 +779,7 @@ struct BookshelfView: View {
             BookCoverView(book: book, width: coverW, height: coverH, cornerRadius: settings.shelfCoverCorner ? 6 : 0)
                 .shadow(color: settings.shelfCoverShadow ? .black.opacity(0.18) : .clear, radius: 4, x: 0, y: 2)
                 .overlay { Color.clear.contentShape(Rectangle()).onTapGesture { handleCoverTap(book) } }
+                .matchedGeometryEffect(id: "cover-\(book.id)", in: coverNS)
             Text(progressLabel(book))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(palette.brand)
@@ -1015,6 +1019,7 @@ struct BookshelfView: View {
                                 await MainActor.run { library.add(book, chapters: chapters) }
                             }
                             newBooks.append(contentsOf: list.map { $0.0 })
+                            for b in list { ImportSourceStore.shared.mark(bookID: b.0.id, source: "zip") }
                             ok += list.count
                             if list.isEmpty { fail += 1 }
                         } catch let ze as ZipError where ze == ZipError.passwordRequired {
@@ -1036,6 +1041,7 @@ struct BookshelfView: View {
                             library.add(book, chapters: chapters)
                             lastImported = book
                         }
+                        ImportSourceStore.shared.mark(bookID: book.id, source: "other")
                         newBooks.append(book)
                         ok += 1
                     } catch { fail += 1 }

@@ -1037,7 +1037,8 @@ final class ReaderViewController: UIViewController {
         stats.addPageTurn()
         let wordsPages = viewModel.buildPages(forChapter: currentChapter)
         if wordsPages.indices.contains(currentPage) {
-            stats.addWords(wordsPages[currentPage].content.string.count)
+            let pageKey = "\(viewModel.book.id.uuidString)|\(currentChapter)|\(wordsPages[currentPage].range.location)"
+            stats.addWords(wordsPages[currentPage].content.string.count, pageKey: pageKey)
         }
         updateStatus()
         saveProgress()

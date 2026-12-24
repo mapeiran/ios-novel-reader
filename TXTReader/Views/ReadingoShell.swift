@@ -60,8 +60,11 @@ struct ReadingoShellView: View {
         }
         .onAppear {
             let a = ProcessInfo.processInfo.arguments
-            if settings.themeRandomOnLaunch, let t = AppTheme.all.randomElement() {
-                AppThemeStore.shared.selectedID = t.id
+            if settings.themeRandomOnLaunch {
+                let pool = settings.themeRandomScope == "全部分类" ? AppTheme.all : AppTheme.all.filter { $0.title == settings.themeRandomScope }
+                if let t = (pool.isEmpty ? AppTheme.all : pool).randomElement() {
+                    AppThemeStore.shared.selectedID = t.id
+                }
             }
             if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count {
                 switch a[i + 1] {
@@ -398,6 +401,7 @@ struct ShelfSearchSheet: View {
                 || (book.author ?? "").localizedCaseInsensitiveContains(q)
                 || book.tags.contains { $0.localizedCaseInsensitiveContains(q) }
                 || (book.review ?? "").localizedCaseInsensitiveContains(q)
+                || (book.summary ?? "").localizedCaseInsensitiveContains(q)
         case .name:
             return book.title.localizedCaseInsensitiveContains(q)
         case .author:
@@ -416,7 +420,7 @@ struct ShelfSearchSheet: View {
         case .review:
             return (book.review ?? "").localizedCaseInsensitiveContains(q)
         case .intro:
-            return (book.review ?? "").localizedCaseInsensitiveContains(q)
+            return (book.summary ?? "").localizedCaseInsensitiveContains(q) || (book.review ?? "").localizedCaseInsensitiveContains(q)
         case .role:
             return (book.roles ?? []).contains { $0.name.localizedCaseInsensitiveContains(q) }
         }
