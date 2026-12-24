@@ -84,6 +84,8 @@ final class ReaderSettings: ObservableObject {
     @Published var ttsAudioMode: String { didSet { defaults.set(ttsAudioMode, forKey: "reader.ttsAudioMode") } }
     @Published var ttsParagraphInterval: Double { didSet { defaults.set(ttsParagraphInterval, forKey: "reader.ttsParagraphInterval") } }
     @Published var ttsResumeAfterInterruption: Bool { didSet { defaults.set(ttsResumeAfterInterruption, forKey: "reader.ttsResumeAfterInterruption") } }
+    @Published var ttsTextReplacements: String { didSet { defaults.set(ttsTextReplacements, forKey: "reader.ttsTextReplacements") } }
+    @Published var ttsSpecialChars: String { didSet { defaults.set(ttsSpecialChars, forKey: "reader.ttsSpecialChars") } }
     @Published var ttsProvider: String { didSet { defaults.set(ttsProvider, forKey: "reader.ttsProvider") } }
     @Published var azureSpeechKey: String { didSet { defaults.set(azureSpeechKey, forKey: "reader.azureSpeechKey") } }
     @Published var azureSpeechRegion: String { didSet { defaults.set(azureSpeechRegion, forKey: "reader.azureSpeechRegion") } }
@@ -214,6 +216,8 @@ final class ReaderSettings: ObservableObject {
         ttsAudioMode = d.string(forKey: "reader.ttsAudioMode") ?? "独占"
         ttsParagraphInterval = d.object(forKey: "reader.ttsParagraphInterval") != nil ? d.double(forKey: "reader.ttsParagraphInterval") : 0.5
         ttsResumeAfterInterruption = d.object(forKey: "reader.ttsResumeAfterInterruption") != nil ? d.bool(forKey: "reader.ttsResumeAfterInterruption") : true
+        ttsTextReplacements = d.string(forKey: "reader.ttsTextReplacements") ?? ""
+        ttsSpecialChars = d.string(forKey: "reader.ttsSpecialChars") ?? ""
         ttsProvider = d.string(forKey: "reader.ttsProvider") ?? "系统语音"
         azureSpeechKey = d.string(forKey: "reader.azureSpeechKey") ?? ""
         azureSpeechRegion = d.string(forKey: "reader.azureSpeechRegion") ?? "eastasia"

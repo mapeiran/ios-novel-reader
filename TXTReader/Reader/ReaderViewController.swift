@@ -1481,7 +1481,10 @@ final class ReaderViewController: UIViewController {
     private func speakCurrentPage() {
         let pages = viewModel.buildPages(forChapter: currentChapter)
         guard pages.indices.contains(currentPage) else { stopSpeech(); return }
-        speech.speak(pages[currentPage].content.string,
+        let filtered = TTSTextFilter.apply(pages[currentPage].content.string,
+                                            replacements: settings.ttsTextReplacements,
+                                            specialChars: settings.ttsSpecialChars)
+        speech.speak(filtered,
                      rate: Float(settings.speechRate),
                      voiceID: settings.speechVoiceID)
     }

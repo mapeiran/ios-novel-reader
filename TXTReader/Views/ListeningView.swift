@@ -22,6 +22,9 @@ struct ListeningView: View {
     @State private var showMore = false
     @State private var showTOC = false
     @State private var showVoice = false
+    @State private var showFilterConfig = false
+    @State private var filterReplaceText = ""
+    @State private var filterSpecialText = ""
     @State private var errorMessage: String?
     @State private var timerID = 0
 
@@ -241,7 +244,15 @@ struct ListeningView: View {
 
     private func speakCurrent() {
         guard paragraphs.indices.contains(currentPara) else { return }
-        speech.speak(paragraphs[currentPara],
+        let text = TTSTextFilter.apply(paragraphs[currentPara],
+                                       replacements: settings.ttsTextReplacements,
+                                       specialChars: settings.ttsSpecialChars)
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            // 过滤后为空 → 直接跳到下一段
+            if currentPara + 1 < paragraphs.count { currentPara += 1; speakCurrent() }
+            return
+        }
+        speech.speak(text,
                      rate: Float(settings.speechRate),
                      voiceID: settings.speechVoiceID,
                      pitch: Float(settings.speechPitch))
@@ -320,7 +331,7 @@ struct ListeningView: View {
                     infoRow("引擎配置", value: "系统语音在“声音”里设置")
                     voiceRow
                     timerRow
-                    infoRow("文本过滤", value: "文本过滤")
+                    filterRow
                     sliderRow("语速", value: $settings.speechRate, range: 0.3...0.8, fmt: "%.1f")
                     sliderRow("音调", value: $settings.speechPitch, range: 0.5...2.0, fmt: "%.1f")
                 }
@@ -333,6 +344,7 @@ struct ListeningView: View {
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showMore) { moreSheet }
         .sheet(isPresented: $showVoice) { voiceSheet }
+        .sheet(isPresented: $showFilterConfig) { filterConfigSheet }
     }
 
     private func labelRow<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
@@ -507,6 +519,86 @@ struct ListeningView: View {
         loadChapter(idx)
         showTOC = false
         if wasPlaying { startSpeaking() }
+    }
+
+    // MARK: - 文本过滤
+
+    private var filterRow: some View {
+        Button {
+            filterReplaceText = settings.ttsTextReplacements
+            filterSpecialText = settings.ttsSpecialChars
+            showFilterConfig = true
+        } label: {
+            labelRow("文本过滤") { valuePill(filterSummary) }
+        }.buttonStyle(.plain)
+    }
+
+    private var filterSummary: String {
+        if settings.ttsTextReplacements.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+           settings.ttsSpecialChars.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "文本过滤"
+        }
+        return "已配置"
+    }
+
+    private var filterConfigSheet: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                HStack {
+                    Button { showFilterConfig = false } label: {
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundColor(palette.textPrimary)
+                            .frame(width: 36, height: 36).background(palette.surface, in: Circle())
+                    }.buttonStyle(.plain)
+                    Spacer()
+                }
+                Text("过滤配置").font(.system(size: 17, weight: .semibold)).foregroundColor(palette.textPrimary)
+                HStack {
+                    Spacer()
+                    Button { saveFilterConfig() } label: {
+                        Text("保存").font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                            .padding(.horizontal, 16).padding(.vertical, 7)
+                            .background(palette.brand, in: Capsule())
+                    }.buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("文字替换").font(.system(size: 17, weight: .semibold)).foregroundColor(palette.textPrimary).padding(.top, 8)
+                    TextEditor(text: $filterReplaceText)
+                        .font(.system(size: 15))
+                        .frame(height: 150)
+                        .scrollContentBackground(.hidden)
+                        .padding(6)
+                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.divider.opacity(0.4), lineWidth: 1))
+                    Text("如果某些字读音不正确，可以在这里使用另外发音的字来替代。\n格式：旧=新")
+                        .font(.system(size: 12)).foregroundColor(palette.textSecondary)
+
+                    Text("特殊字符").font(.system(size: 17, weight: .semibold)).foregroundColor(palette.textPrimary).padding(.top, 14)
+                    TextEditor(text: $filterSpecialText)
+                        .font(.system(size: 15))
+                        .frame(height: 150)
+                        .scrollContentBackground(.hidden)
+                        .padding(6)
+                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.divider.opacity(0.4), lineWidth: 1))
+                    Text("如果遇到导致阅读中断，或者其它影响阅读的文字，可以填到这里，会自动过滤这些文字")
+                        .font(.system(size: 12)).foregroundColor(palette.textSecondary)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+        }
+        .background(palette.background.ignoresSafeArea())
+        .presentationDetents([.large])
+    }
+
+    private func saveFilterConfig() {
+        settings.ttsTextReplacements = filterReplaceText
+        settings.ttsSpecialChars = filterSpecialText
+        showFilterConfig = false
     }
 
     // MARK: - 声音
