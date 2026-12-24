@@ -13,6 +13,31 @@ struct Typography {
     var bionic: Bool = false
     var alignment: NSTextAlignment = .justified
     var bottomAligned: Bool = false
+    var chapterTitleShow: Bool = true
+    var chapterTitleSeparate: Bool = false
+    var chapterTitleSize: CGFloat = 30
+    var chapterTitleSpacing: CGFloat = 25
+    var chapterTitleAlign: NSTextAlignment = .center
+
+    func applyingChapterTitle(to attr: NSAttributedString, title: String) -> NSAttributedString {
+        guard !title.isEmpty else { return attr }
+        let m = NSMutableAttributedString(attributedString: attr)
+        let ns = m.string as NSString
+        let searchLen = min(ns.length, 80)
+        let r = ns.range(of: title, options: [], range: NSRange(location: 0, length: searchLen))
+        guard r.location != NSNotFound else { return attr }
+        if !chapterTitleShow {
+            m.addAttribute(.foregroundColor, value: UIColor.clear, range: r)
+            return m
+        }
+        if chapterTitleSeparate {
+            let ps = NSMutableParagraphStyle()
+            ps.alignment = chapterTitleAlign
+            ps.paragraphSpacing = chapterTitleSpacing
+            m.addAttributes([.font: UIFont.systemFont(ofSize: chapterTitleSize, weight: .bold), .paragraphStyle: ps], range: r)
+        }
+        return m
+    }
 
     func attributedString(for text: String) -> NSAttributedString {
         let source = simplified ? EncodingDetector.toSimplified(text) : text

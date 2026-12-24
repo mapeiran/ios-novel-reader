@@ -81,6 +81,14 @@ final class ReaderSettings: ObservableObject {
     @Published var speechPlaybackMode: SpeechPlaybackMode { didSet { defaults.set(speechPlaybackMode.rawValue, forKey: "reader.speechPlaybackMode") } }
     @Published var labHapticFeedback: Bool { didSet { defaults.set(labHapticFeedback, forKey: "reader.labHapticFeedback") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
+    @Published var showChapterTitle: Bool { didSet { defaults.set(showChapterTitle, forKey: "reader.showChapterTitle") } }
+    @Published var chapterTitleSeparateStyle: Bool { didSet { defaults.set(chapterTitleSeparateStyle, forKey: "reader.chapterTitleSeparateStyle") } }
+    @Published var chapterTitleSize: Double { didSet { defaults.set(chapterTitleSize, forKey: "reader.chapterTitleSize") } }
+    @Published var chapterTitleSpacing: Double { didSet { defaults.set(chapterTitleSpacing, forKey: "reader.chapterTitleSpacing") } }
+    @Published var chapterTitleAlignment: String { didSet { defaults.set(chapterTitleAlignment, forKey: "reader.chapterTitleAlignment") } }
+    @Published var readerTopLeft: String { didSet { defaults.set(readerTopLeft, forKey: "reader.readerTopLeft") } }
+    @Published var readerBottomLeft: String { didSet { defaults.set(readerBottomLeft, forKey: "reader.readerBottomLeft") } }
+    @Published var readerBottomRight: String { didSet { defaults.set(readerBottomRight, forKey: "reader.readerBottomRight") } }
     @Published var showHighlights: Bool { didSet { defaults.set(showHighlights, forKey: "reader.showHighlights") } }
     @Published var highlightUnderline: Bool { didSet { defaults.set(highlightUnderline, forKey: "reader.highlightUnderline") } }
     @Published var highlightBackground: Bool { didSet { defaults.set(highlightBackground, forKey: "reader.highlightBackground") } }
@@ -124,6 +132,14 @@ final class ReaderSettings: ObservableObject {
         speechPlaybackMode = SpeechPlaybackMode(rawValue: d.string(forKey: "reader.speechPlaybackMode") ?? "") ?? .sequential
         labHapticFeedback = d.bool(forKey: "reader.labHapticFeedback")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
+        showChapterTitle = d.object(forKey: "reader.showChapterTitle") != nil ? d.bool(forKey: "reader.showChapterTitle") : true
+        chapterTitleSeparateStyle = d.bool(forKey: "reader.chapterTitleSeparateStyle")
+        chapterTitleSize = d.object(forKey: "reader.chapterTitleSize") != nil ? d.double(forKey: "reader.chapterTitleSize") : 30
+        chapterTitleSpacing = d.object(forKey: "reader.chapterTitleSpacing") != nil ? d.double(forKey: "reader.chapterTitleSpacing") : 25
+        chapterTitleAlignment = d.string(forKey: "reader.chapterTitleAlignment") ?? "居中"
+        readerTopLeft = d.string(forKey: "reader.readerTopLeft") ?? "章节名"
+        readerBottomLeft = d.string(forKey: "reader.readerBottomLeft") ?? "时间"
+        readerBottomRight = d.string(forKey: "reader.readerBottomRight") ?? "页码"
         showHighlights = d.object(forKey: "reader.showHighlights") != nil ? d.bool(forKey: "reader.showHighlights") : true
         highlightUnderline = d.object(forKey: "reader.highlightUnderline") != nil ? d.bool(forKey: "reader.highlightUnderline") : true
         highlightBackground = d.object(forKey: "reader.highlightBackground") != nil ? d.bool(forKey: "reader.highlightBackground") : true
@@ -144,7 +160,12 @@ final class ReaderSettings: ObservableObject {
                    textColor: theme.textUIColor,
                    simplified: simplifiedChinese,
                    alignment: textAlignment.nsAlignment,
-                   bottomAligned: bottomAlignedPagination)
+                   bottomAligned: bottomAlignedPagination,
+                   chapterTitleShow: showChapterTitle,
+                   chapterTitleSeparate: chapterTitleSeparateStyle,
+                   chapterTitleSize: CGFloat(chapterTitleSize),
+                   chapterTitleSpacing: CGFloat(chapterTitleSpacing),
+                   chapterTitleAlign: chapterTitleAlignment == "左对齐" ? .left : (chapterTitleAlignment == "右对齐" ? .right : .center))
     }
 
     var typography: Typography { typography(for: theme) }

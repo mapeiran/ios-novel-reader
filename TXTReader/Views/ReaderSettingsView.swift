@@ -29,6 +29,26 @@ struct ReaderSettingsContent: View {
 
             Section("外观") {
                 Toggle("阅读界面显示状态栏", isOn: $settings.showStatusBar)
+                Toggle("阅读界面显示章节标题", isOn: $settings.showChapterTitle)
+                Toggle("章节标题独立样式", isOn: $settings.chapterTitleSeparateStyle)
+                if settings.chapterTitleSeparateStyle {
+                    Stepper("章节标题字号：\(Int(settings.chapterTitleSize))", value: $settings.chapterTitleSize, in: 16...48, step: 1)
+                    Stepper("章节标题下间距：\(Int(settings.chapterTitleSpacing))", value: $settings.chapterTitleSpacing, in: 0...80, step: 1)
+                    Picker("章节标题对齐", selection: $settings.chapterTitleAlignment) {
+                        Text("居中").tag("居中")
+                        Text("左对齐").tag("左对齐")
+                        Text("右对齐").tag("右对齐")
+                    }
+                }
+                Picker("阅读界面左上角", selection: $settings.readerTopLeft) {
+                    Text("章节名").tag("章节名"); Text("书名").tag("书名"); Text("无").tag("无")
+                }
+                Picker("阅读界面左下角", selection: $settings.readerBottomLeft) {
+                    Text("时间").tag("时间"); Text("无").tag("无")
+                }
+                Picker("阅读界面右下角", selection: $settings.readerBottomRight) {
+                    Text("页码").tag("页码"); Text("百分比").tag("百分比"); Text("无").tag("无")
+                }
                 Toggle("显示滚动条", isOn: $settings.showScrollBar)
                 Toggle("分页底部对齐", isOn: $settings.bottomAlignedPagination)
                 Toggle("深色模式自动切换夜间主题", isOn: $settings.autoNightTheme)

@@ -35,7 +35,8 @@ final class ReaderViewModel {
         if let cached = pageCache[index] { return cached }
         guard readRect.width > 0, readRect.height > 0 else { return [] }
         let text = chapterText(at: index)
-        let attributed = typography.attributedString(for: text)
+        let attributed0 = typography.attributedString(for: text)
+        let attributed = chapters.indices.contains(index) ? typography.applyingChapterTitle(to: attributed0, title: chapters[index].title) : attributed0
         let ranges = PaginationService.paginate(attributed: attributed, in: readRect)
         let pages = ranges.enumerated().map { i, range -> PageModel in
             var sub = attributed.attributedSubstring(from: range)

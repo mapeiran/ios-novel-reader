@@ -71,6 +71,9 @@ final class ReaderViewController: UIViewController {
     private let progressSlider = UISlider()
     private let chapterBottomButton = UIButton(type: .system)
     private let themeButton = UIButton(type: .system)
+    private let cornerTopLeft = UILabel()
+    private let cornerBottomLeft = UILabel()
+    private let cornerBottomRight = UILabel()
     private var sessionStart = Date()
     private var elapsedTimer: Timer?
 
@@ -207,6 +210,7 @@ final class ReaderViewController: UIViewController {
         }
         lastInteractionDate = Date()
         startScreenOffTimer()
+        if ProcessInfo.processInfo.arguments.contains("-hideControls") { toggleControls() }
         refreshVolumeObserver()
     }
 
@@ -265,6 +269,16 @@ final class ReaderViewController: UIViewController {
         view.addSubview(backgroundImageView)
         pageContainer.frame = view.bounds
         view.addSubview(pageContainer)
+        cornerTopLeft.font = .systemFont(ofSize: 12)
+        cornerBottomLeft.font = .systemFont(ofSize: 12)
+        cornerBottomRight.font = .systemFont(ofSize: 12)
+        cornerBottomRight.textAlignment = .right
+        cornerTopLeft.isHidden = true
+        cornerBottomLeft.isHidden = true
+        cornerBottomRight.isHidden = true
+        view.addSubview(cornerTopLeft)
+        view.addSubview(cornerBottomLeft)
+        view.addSubview(cornerBottomRight)
         view.addSubview(topBar)
         view.addSubview(bottomBar)
 
@@ -352,6 +366,9 @@ final class ReaderViewController: UIViewController {
         themeButton.frame = CGRect(x: view.bounds.width - bw * 3, y: extra, width: bw, height: h)
         chapterBottomButton.frame = CGRect(x: view.bounds.width - bw * 4, y: extra, width: bw, height: h)
         pageLabel.frame = CGRect(x: 16, y: extra, width: max(0, view.bounds.width - bw * 4 - 24), height: h)
+        cornerTopLeft.frame = CGRect(x: 16, y: top + 4, width: view.bounds.width - 32, height: 16)
+        cornerBottomLeft.frame = CGRect(x: 16, y: view.bounds.height - bottom - 22, width: 120, height: 16)
+        cornerBottomRight.frame = CGRect(x: view.bounds.width - 136, y: view.bounds.height - bottom - 22, width: 120, height: 16)
     }
 
     private func applyTheme() {
@@ -367,6 +384,9 @@ final class ReaderViewController: UIViewController {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
+        cornerTopLeft.textColor = fg.withAlphaComponent(0.6)
+        cornerBottomLeft.textColor = fg.withAlphaComponent(0.6)
+        cornerBottomRight.textColor = fg.withAlphaComponent(0.6)
         sessionLabel.textColor = fg.withAlphaComponent(0.7)
         remainingLabel.textColor = fg.withAlphaComponent(0.7)
         progressSlider.minimumTrackTintColor = fg.withAlphaComponent(0.8)
@@ -390,6 +410,9 @@ final class ReaderViewController: UIViewController {
         controlsVisible.toggle()
         topBar.isHidden = !controlsVisible
         bottomBar.isHidden = !controlsVisible
+        cornerTopLeft.isHidden = controlsVisible
+        cornerBottomLeft.isHidden = controlsVisible
+        cornerBottomRight.isHidden = controlsVisible
     }
 
     // MARK: - 自动熄屏
@@ -513,6 +536,17 @@ final class ReaderViewController: UIViewController {
                                            chapterIndex: currentChapter,
                                            charOffset: currentPageStartOffset)
         bookmarkButton.setImage(UIImage(systemName: hasBookmark ? "bookmark.fill" : "bookmark"), for: .normal)
+        cornerTopLeft.text = settings.readerTopLeft == "章节名" ? chapter.title : (settings.readerTopLeft == "书名" ? viewModel.book.title : "")
+        let timeFmt = DateFormatter()
+        timeFmt.dateFormat = "HH:mm"
+        cornerBottomLeft.text = settings.readerBottomLeft == "时间" ? timeFmt.string(from: Date()) : ""
+        if settings.readerBottomRight == "页码" {
+            cornerBottomRight.text = "\(currentPage + 1) / \(total)"
+        } else if settings.readerBottomRight == "百分比" {
+            cornerBottomRight.text = "\(pct)%"
+        } else {
+            cornerBottomRight.text = ""
+        }
     }
 
     private func updateSessionLabels(rec: ReadingRecord) {
