@@ -74,7 +74,9 @@ struct BookshelfView: View {
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.plainText, .text, .epub, .html, .zip]
-        if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
+        for ext in ["docx", "md", "markdown", "rtf", "fb2", "htm", "xhtml"] {
+            if let t = UTType(filenameExtension: ext), !types.contains(t) { types.append(t) }
+        }
         return types
     }
 

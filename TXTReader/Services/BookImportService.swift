@@ -64,6 +64,9 @@ final class BookImportService {
         if ext == "epub" { return try await importEPUB(from: url) }
         if ["html", "htm", "xhtml"].contains(ext) { return try await importHTML(from: url) }
         if ext == "docx" { return try await importDOCX(from: url) }
+        if ext == "md" || ext == "markdown" { return try await importMarkdown(from: url) }
+        if ext == "rtf" { return try await importRTF(from: url) }
+        if ext == "fb2" { return try await importFB2(from: url) }
         return try await importTXT(from: url)
     }
 
@@ -100,11 +103,18 @@ final class BookImportService {
 
         let data = try Data(contentsOf: url)
         guard let html = EpubParser.decodeHTML(data) else { throw ImportError.decodeFailed }
+        let title = EpubParser.htmlDocumentTitle(html) ?? url.deletingPathExtension().lastPathComponent
+        let author = EpubParser.htmlMetaAuthor(html)
+
+        let sections = EpubParser.htmlHeadingSections(html)
+        if sections.count >= 2 {
+            return try buildFromSections(sections, title: title, author: author, storage: storage)
+        }
         let text = EpubParser.htmlToText(html)
         guard !text.isEmpty else { throw ImportError.empty }
-
-        let title = url.deletingPathExtension().lastPathComponent
-        return try importText(text, title: title, storage: storage)
+        var (book, chapters) = try importText(text, title: title, storage: storage)
+        book.author = author
+        return (book, chapters)
     }
 
 
@@ -159,6 +169,9 @@ final class BookImportService {
         if ext == "epub" { return try importEPUBSync(from: url, storage: storage) }
         if ["html", "htm", "xhtml"].contains(ext) { return try importHTMLSync(from: url, storage: storage) }
         if ext == "docx" { return try importDOCXSync(from: url, storage: storage) }
+        if ext == "md" || ext == "markdown" { return try importMarkdownSync(from: url, storage: storage) }
+        if ext == "rtf" { return try importRTFSync(from: url, storage: storage) }
+        if ext == "fb2" { return try importFB2Sync(from: url, storage: storage) }
         return try importTXTSync(from: url, storage: storage)
     }
 
@@ -186,7 +199,7 @@ final class BookImportService {
             let lower = name.lowercased()
             if name.hasPrefix("__MACOSX") || name.contains("/.") { continue }
             let ext = (name as NSString).pathExtension.lowercased()
-            guard ["txt", "epub", "html", "htm", "docx"].contains(ext) else { continue }
+            guard ["txt", "epub", "html", "htm", "xhtml", "docx", "md", "markdown", "rtf", "fb2"].contains(ext) else { continue }
             guard let entry = zip.data(for: name, password: password), !entry.isEmpty else { continue }
             let tmp = tmpDir.appendingPathComponent((name as NSString).lastPathComponent)
             try? entry.write(to: tmp, options: .atomic)
@@ -219,6 +232,91 @@ final class BookImportService {
             }
         }
         return results
+    }
+
+    // MARK: - Markdown / RTF / FB2
+
+    func importMarkdown(from url: URL) async throws -> (Book, [Chapter]) {
+        let storage = self.storage
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.importMarkdownSync(from: url, storage: storage)
+        }.value
+    }
+
+    static func importMarkdownSync(from url: URL, storage: Storage) throws -> (Book, [Chapter]) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        let data = try Data(contentsOf: url)
+        guard let decoded = EncodingDetector.decodeBest(data) else { throw ImportError.decodeFailed }
+        let title = url.deletingPathExtension().lastPathComponent
+        let sections = ExtraFormatParsers.markdownSections(decoded.text)
+        if sections.count >= 2 {
+            return try buildFromSections(sections, title: title, author: nil, storage: storage)
+        }
+        return try importText(ExtraFormatParsers.markdownPlain(decoded.text), title: title, storage: storage)
+    }
+
+    func importRTF(from url: URL) async throws -> (Book, [Chapter]) {
+        let storage = self.storage
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.importRTFSync(from: url, storage: storage)
+        }.value
+    }
+
+    static func importRTFSync(from url: URL, storage: Storage) throws -> (Book, [Chapter]) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        let data = try Data(contentsOf: url)
+        guard let text = ExtraFormatParsers.rtfText(data: data), !text.isEmpty else { throw ImportError.decodeFailed }
+        return try importText(text, title: url.deletingPathExtension().lastPathComponent, storage: storage)
+    }
+
+    func importFB2(from url: URL) async throws -> (Book, [Chapter]) {
+        let storage = self.storage
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.importFB2Sync(from: url, storage: storage)
+        }.value
+    }
+
+    static func importFB2Sync(from url: URL, storage: Storage) throws -> (Book, [Chapter]) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        let data = try Data(contentsOf: url)
+        guard let decoded = EncodingDetector.decodeBest(data) else { throw ImportError.decodeFailed }
+        let text = ExtraFormatParsers.fb2Text(decoded.text)
+        guard !text.isEmpty else { throw ImportError.empty }
+        return try importText(text, title: url.deletingPathExtension().lastPathComponent, storage: storage)
+    }
+
+    /// 按 (章节标题, 正文) 组装完整书（HTML / Markdown 的分章路径）
+    static func buildFromSections(_ sections: [(title: String, body: String)], title: String,
+                                  author: String?, storage: Storage) throws -> (Book, [Chapter]) {
+        var fullText = ""
+        var chapters: [Chapter] = []
+        for (i, sec) in sections.enumerated() {
+            let body = sec.body.trimmingCharacters(in: .whitespacesAndNewlines)
+            if body.isEmpty { continue }
+            let t = sec.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let chapterTitle = t.isEmpty ? "第 \(i + 1) 章" : t
+            let chunk = chapterTitle + "\n" + body
+            let start = (fullText as NSString).length
+            fullText += chunk + "\n"
+            let end = start + (chunk as NSString).length
+            chapters.append(Chapter(index: chapters.count, title: chapterTitle, start: start, end: end))
+        }
+        guard !chapters.isEmpty else { throw ImportError.empty }
+
+        let id = UUID()
+        let dest = storage.bookFileURL(for: id)
+        try fullText.data(using: .utf8)?.write(to: dest, options: .atomic)
+
+        var book = Book(title: title, filePath: dest.path)
+        book.author = author
+        book.encoding = "UTF-8"
+        book.fileSize = Int64(fullText.utf8.count)
+        book.totalChars = (fullText as NSString).length
+        book.chapterCount = chapters.count
+        return (book, chapters)
     }
 
     static func importText(_ text: String, title: String, storage: Storage) throws -> (Book, [Chapter]) {

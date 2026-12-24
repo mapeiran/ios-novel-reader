@@ -234,6 +234,7 @@ enum EpubParser {
     static func decodeHTML(_ data: Data) -> String? {
         if let s = String(data: data, encoding: .utf8) { return s }
         if let s = String(data: data, encoding: .utf16) { return s }
+        if let d = EncodingDetector.decodeBest(data) { return d.text }
         return String(data: data, encoding: .isoLatin1)
     }
 
@@ -241,7 +242,8 @@ enum EpubParser {
         var s = html
         s = s.replacingOccurrences(of: "(?is)<script.*?</script>", with: "", options: .regularExpression)
         s = s.replacingOccurrences(of: "(?is)<style.*?</style>", with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: "(?is)<head.*?</head>", with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: "(?is)<head\\b[^>]*>.*?</head>", with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: "(?is)<(nav|aside|footer)\\b[^>]*>.*?</\\1>", with: "", options: .regularExpression)
         s = s.replacingOccurrences(of: "(?i)<br[^>]*>", with: "\n", options: .regularExpression)
         s = s.replacingOccurrences(of: "(?i)</(p|div|h[1-6]|li|tr|section|article|blockquote)>", with: "\n\n", options: .regularExpression)
         s = s.replacingOccurrences(of: "(?i)<(p|div|h[1-6]|li|tr|section|article|blockquote)[^>]*>", with: "\n", options: .regularExpression)
@@ -264,6 +266,42 @@ enum EpubParser {
             }
         }
         return nil
+    }
+
+    // MARK: - HTML 元数据 / 标题分章
+
+    static func htmlDocumentTitle(_ html: String) -> String? {
+        guard let raw = firstMatch(html, "(?is)<title[^>]*>([\\s\\S]*?)</title>") else { return nil }
+        let t = cleanText(raw)
+        return t.isEmpty ? nil : t
+    }
+
+    static func htmlMetaAuthor(_ html: String) -> String? {
+        if let m = firstMatch(html, "(?is)(<meta[^>]*name\\s*=\\s*[\"']?author[\"']?[^>]*>)") {
+            if let c = firstMatch(m, "(?is)content\\s*=\\s*[\"']([^\"']+)[\"']") { return cleanText(c) }
+        }
+        if let c = firstMatch(html, "(?is)<meta[^>]*content\\s*=\\s*[\"']([^\"']+)[\"'][^>]*name\\s*=\\s*[\"']?author") { return cleanText(c) }
+        return nil
+    }
+
+    static func htmlHeadingSections(_ html: String) -> [(title: String, body: String)] {
+        var s = html
+        s = s.replacingOccurrences(of: "(?is)<script.*?</script>", with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: "(?is)<style.*?</style>", with: "", options: .regularExpression)
+        if let body = firstMatch(s, "(?is)<body[^>]*>([\\s\\S]*)</body>") { s = body }
+        guard let re = try? NSRegularExpression(pattern: "(?is)<h[1-3][^>]*>([\\s\\S]*?)</h[1-3]>") else { return [] }
+        let ns = s as NSString
+        let matches = re.matches(in: s, range: NSRange(location: 0, length: ns.length))
+        guard matches.count >= 2 else { return [] }
+        var result: [(String, String)] = []
+        for (i, m) in matches.enumerated() {
+            let heading = cleanText(ns.substring(with: m.range(at: 1)))
+            let bStart = m.range.location + m.range.length
+            let bEnd = i + 1 < matches.count ? matches[i + 1].range.location : ns.length
+            let part = ns.substring(with: NSRange(location: bStart, length: max(0, bEnd - bStart)))
+            result.append((heading, htmlToText(part)))
+        }
+        return result
     }
 
     // MARK: - 文本工具

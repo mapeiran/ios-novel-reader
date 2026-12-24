@@ -20,6 +20,22 @@ extension Notification.Name {
 
 /// Readingo 风格主壳：顶部居中 4 段导航
 struct ReadingoShellView: View {
+    static func formatSelfTest() {
+        let md = "# 第一章 起点\n\n**加粗**文本 [链接](http://x) `code`\n\n# 第二章\n\n正文。"
+        let secs = ExtraFormatParsers.markdownSections(md)
+        print("FORMAT_TEST md sections:", secs.count, secs.map { $0.0 })
+        let fb2 = "<FictionBook><body><section><title><p>第一卷</p></title><p>你好世界&amp;再见。</p></section></body></FictionBook>"
+        print("FORMAT_TEST fb2:", ExtraFormatParsers.fb2Text(fb2))
+        let html = "<html><head><title>HTML书名</title><meta name=\"author\" content=\"张三\"></head><body><h1>第一章 开始</h1><p>内容一</p><h2>第二章 继续</h2><p>内容二</p><script>var a=1</script></body></html>"
+        print("FORMAT_TEST html title:", EpubParser.htmlDocumentTitle(html) ?? "nil", "author:", EpubParser.htmlMetaAuthor(html) ?? "nil")
+        let hs = EpubParser.htmlHeadingSections(html)
+        print("FORMAT_TEST html sections:", hs.count, hs.map { $0.0 })
+        print("FORMAT_TEST html text:", String(EpubParser.htmlToText(html).prefix(100)))
+        let rtf = "{\\rtf1\\ansi \\b Hello RTF\\b0 \\par Second line}"
+        if let d = rtf.data(using: .utf8), let t = ExtraFormatParsers.rtfText(data: d) { print("FORMAT_TEST rtf:", t) }
+    }
+
+
     @State private var tab: AppRootTab = .shelf
     @State private var showShelfSearch = false
     @State private var debugShowReaderSettings = false
@@ -66,6 +82,7 @@ struct ReadingoShellView: View {
                     AppThemeStore.shared.selectedID = t.id
                 }
             }
+            if a.contains("-formatSelfTest") { Self.formatSelfTest() }
             if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count {
                 switch a[i + 1] {
                 case "shelf", "书架": tab = .shelf

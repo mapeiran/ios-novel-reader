@@ -16,8 +16,10 @@ struct ICloudView: View {
     }
 
     private var importTypes: [UTType] {
-        var types: [UTType] = [.plainText, .text, .epub, .html]
-        if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
+        var types: [UTType] = [.plainText, .text, .epub, .html, .zip]
+        for ext in ["docx", "md", "markdown", "rtf", "fb2", "htm", "xhtml"] {
+            if let t = UTType(filenameExtension: ext), !types.contains(t) { types.append(t) }
+        }
         return types
     }
 
