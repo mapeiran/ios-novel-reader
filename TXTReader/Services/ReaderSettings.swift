@@ -79,6 +79,15 @@ final class ReaderSettings: ObservableObject {
     @Published var autoScreenOffMinutes: Double { didSet { defaults.set(autoScreenOffMinutes, forKey: "reader.autoScreenOffMinutes") } }
     @Published var speechTimerMinutes: Double { didSet { defaults.set(speechTimerMinutes, forKey: "reader.speechTimerMinutes") } }
     @Published var speechPlaybackMode: SpeechPlaybackMode { didSet { defaults.set(speechPlaybackMode.rawValue, forKey: "reader.speechPlaybackMode") } }
+    @Published var ttsProvider: String { didSet { defaults.set(ttsProvider, forKey: "reader.ttsProvider") } }
+    @Published var azureSpeechKey: String { didSet { defaults.set(azureSpeechKey, forKey: "reader.azureSpeechKey") } }
+    @Published var azureSpeechRegion: String { didSet { defaults.set(azureSpeechRegion, forKey: "reader.azureSpeechRegion") } }
+    @Published var azureSpeechVoice: String { didSet { defaults.set(azureSpeechVoice, forKey: "reader.azureSpeechVoice") } }
+    @Published var openAISpeechKey: String { didSet { defaults.set(openAISpeechKey, forKey: "reader.openAISpeechKey") } }
+    @Published var openAISpeechModel: String { didSet { defaults.set(openAISpeechModel, forKey: "reader.openAISpeechModel") } }
+    @Published var openAISpeechVoice: String { didSet { defaults.set(openAISpeechVoice, forKey: "reader.openAISpeechVoice") } }
+    @Published var openAISpeechBaseURL: String { didSet { defaults.set(openAISpeechBaseURL, forKey: "reader.openAISpeechBaseURL") } }
+
     @Published var labHapticFeedback: Bool { didSet { defaults.set(labHapticFeedback, forKey: "reader.labHapticFeedback") } }
     @Published var autoReadInterval: Double { didSet { defaults.set(autoReadInterval, forKey: "reader.autoReadInterval") } }
     @Published var showChapterTitle: Bool { didSet { defaults.set(showChapterTitle, forKey: "reader.showChapterTitle") } }
@@ -195,6 +204,15 @@ final class ReaderSettings: ObservableObject {
         autoScreenOffMinutes = d.double(forKey: "reader.autoScreenOffMinutes")
         speechTimerMinutes = d.double(forKey: "reader.speechTimerMinutes")
         speechPlaybackMode = SpeechPlaybackMode(rawValue: d.string(forKey: "reader.speechPlaybackMode") ?? "") ?? .sequential
+        ttsProvider = d.string(forKey: "reader.ttsProvider") ?? "系统语音"
+        azureSpeechKey = d.string(forKey: "reader.azureSpeechKey") ?? ""
+        azureSpeechRegion = d.string(forKey: "reader.azureSpeechRegion") ?? "eastasia"
+        azureSpeechVoice = d.string(forKey: "reader.azureSpeechVoice") ?? "zh-CN-XiaoxiaoNeural"
+        openAISpeechKey = d.string(forKey: "reader.openAISpeechKey") ?? ""
+        openAISpeechModel = d.string(forKey: "reader.openAISpeechModel") ?? "tts-1"
+        openAISpeechVoice = d.string(forKey: "reader.openAISpeechVoice") ?? "alloy"
+        openAISpeechBaseURL = d.string(forKey: "reader.openAISpeechBaseURL") ?? "https://api.openai.com/v1"
+
         labHapticFeedback = d.bool(forKey: "reader.labHapticFeedback")
         autoReadInterval = d.object(forKey: "reader.autoReadInterval") != nil ? d.double(forKey: "reader.autoReadInterval") : 20
         showChapterTitle = d.object(forKey: "reader.showChapterTitle") != nil ? d.bool(forKey: "reader.showChapterTitle") : true

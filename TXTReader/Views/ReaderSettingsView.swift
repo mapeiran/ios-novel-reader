@@ -103,6 +103,27 @@ struct ReaderSettingsContent: View {
             }
 
             Section("听书") {
+                Picker("朗读服务", selection: $settings.ttsProvider) {
+                    Text("系统语音").tag("系统语音")
+                    Text("Azure 语音").tag("Azure 语音")
+                    Text("OpenAI 语音").tag("OpenAI 语音")
+                }
+                if settings.ttsProvider == "Azure 语音" {
+                    SecureField("Azure 订阅密钥", text: $settings.azureSpeechKey)
+                    TextField("区域（如 eastasia）", text: $settings.azureSpeechRegion)
+                    TextField("语音（如 zh-CN-XiaoxiaoNeural）", text: $settings.azureSpeechVoice)
+                }
+                if settings.ttsProvider == "OpenAI 语音" {
+                    SecureField("OpenAI API Key", text: $settings.openAISpeechKey)
+                    TextField("模型（tts-1）", text: $settings.openAISpeechModel)
+                    Picker("音色", selection: $settings.openAISpeechVoice) {
+                        ForEach(["alloy", "echo", "fable", "onyx", "nova", "shimmer"], id: \.self) { v in
+                            Text(v).tag(v)
+                        }
+                    }
+                    TextField("API 地址", text: $settings.openAISpeechBaseURL)
+                }
+                if settings.ttsProvider == "系统语音" {
                 Picker("语音", selection: $settings.speechVoiceID) {
                     Text("默认中文语音").tag("")
                     ForEach(SpeechService.chineseVoices, id: \.identifier) { v in
@@ -123,6 +144,7 @@ struct ReaderSettingsContent: View {
                     ForEach([5.0, 10.0, 15.0, 30.0, 60.0], id: \.self) { m in
                         Text("\(Int(m)) 分钟").tag(m)
                     }
+                }
                 }
             }
 
