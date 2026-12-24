@@ -20,8 +20,18 @@ struct ReadingoStatsView: View {
 
     private let calendar = Calendar.current
 
-    private var wordsRead: Int {
+    private var approximateWords: Int {
         library.books.reduce(0) { $0 + Int(Double($1.totalChars) * max(0, min(1, $1.progress))) }
+    }
+
+    private var trackedWords: Int { store.stats.daily.values.reduce(0) { $0 + ($1.words ?? 0) } }
+
+    private var totalWords: Int { trackedWords > 0 ? trackedWords : approximateWords }
+
+    private var calendarWeekKeys: [String] {
+        let comps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())
+        let start = calendar.date(from: comps) ?? Date()
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }.map { ReadingStatsStore.dayKey($0) }
     }
 
     var body: some View {
@@ -71,7 +81,7 @@ struct ReadingoStatsView: View {
     private var totalContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             cardGrid(seconds: store.stats.totalSeconds, docs: store.bookCount,
-                     pages: store.stats.totalPages, words: wordsRead)
+                     pages: store.stats.totalPages, words: totalWords)
             chart14Card
             heat30Card
             topFilesCard
@@ -227,14 +237,21 @@ struct ReadingoStatsView: View {
         .background(palette.surface, in: RoundedRectangle(cornerRadius: 10))
     }
 
+    private var shareText: String {
+        let mins = Int(store.stats.totalSeconds / 60)
+        return "我在 TXT阅读器 已阅读 \(mins) 分钟 · \(store.stats.totalPages) 页 · \(totalWords) 字"
+    }
+
     private var shareCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("分享统计").font(.system(size: 16, weight: .semibold)).foregroundColor(palette.textPrimary)
-            Text("分享你的阅读成就").font(.system(size: 12)).foregroundColor(palette.textSecondary)
+        ShareLink(item: shareText) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("分享统计").font(.system(size: 16, weight: .semibold)).foregroundColor(palette.textPrimary)
+                Text("分享你的阅读成就").font(.system(size: 12)).foregroundColor(palette.textSecondary)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 10))
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - 日/周/月/年
@@ -250,8 +267,7 @@ struct ReadingoStatsView: View {
             let d = store.stats.daily[ReadingStatsStore.dayKey(selectedDay)] ?? DailyReadingStat()
             return (d.seconds, d.pages)
         case .week:
-            let keys = (0..<7).map { dayKey(daysAgo: $0) }
-            let list = keys.compactMap { store.stats.daily[$0] }
+            let list = calendarWeekKeys.compactMap { store.stats.daily[$0] }
             return (list.reduce(0) { $0 + $1.seconds }, list.reduce(0) { $0 + $1.pages })
         case .month:
             let keys = store.stats.daily.filter { $0.key.hasPrefix(monthKey) }
@@ -264,6 +280,16 @@ struct ReadingoStatsView: View {
         }
     }
 
+    private var rangeWordsValue: Int {
+        switch period {
+        case .day: return store.stats.daily[ReadingStatsStore.dayKey(selectedDay)]?.words ?? 0
+        case .week: return calendarWeekKeys.compactMap { store.stats.daily[$0] }.reduce(0) { $0 + ($1.words ?? 0) }
+        case .month: return store.stats.daily.filter { $0.key.hasPrefix(monthKey) }.reduce(0) { $0 + ($1.value.words ?? 0) }
+        case .year: return store.stats.daily.filter { $0.key.hasPrefix(yearKey) }.reduce(0) { $0 + ($1.value.words ?? 0) }
+        case .total: return totalWords
+        }
+    }
+
     private var monthKey: String { String(ReadingStatsStore.dayKey(Date()).prefix(7)) }
     private var yearKey: String { String(ReadingStatsStore.dayKey(Date()).prefix(4)) }
 
@@ -273,9 +299,11 @@ struct ReadingoStatsView: View {
         switch period {
         case .day: f.dateFormat = "M月d日"; return f.string(from: selectedDay)
         case .week:
-            let start = calendar.date(byAdding: .day, value: -6, to: Date()) ?? Date()
+            let comps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())
+            let start = calendar.date(from: comps) ?? Date()
+            let end = calendar.date(byAdding: .day, value: 6, to: start) ?? Date()
             f.dateFormat = "M月d日"
-            return f.string(from: start) + " – " + f.string(from: Date())
+            return f.string(from: start) + " – " + f.string(from: end)
         case .month: f.dateFormat = "yyyy年M月"; return f.string(from: Date())
         case .year: f.dateFormat = "yyyy年"; return f.string(from: Date())
         case .total: return ""
@@ -312,7 +340,7 @@ struct ReadingoStatsView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 90)
             } else {
-                cardGrid(seconds: rangeSeconds, docs: store.bookCount, pages: rangeStats.pages, words: wordsRead)
+                cardGrid(seconds: rangeSeconds, docs: store.bookCount, pages: rangeStats.pages, words: rangeWordsValue)
             }
         }
     }

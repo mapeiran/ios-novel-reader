@@ -217,6 +217,11 @@ final class ReaderViewController: UIViewController {
         }
         lastInteractionDate = Date()
         startScreenOffTimer()
+        if ProcessInfo.processInfo.arguments.contains("-turnPage") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.pageTurn(forward: true)
+            }
+        }
         if ProcessInfo.processInfo.arguments.contains("-hideControls") { toggleControls() }
         refreshVolumeObserver()
     }
@@ -1024,6 +1029,10 @@ final class ReaderViewController: UIViewController {
         lastInteractionDate = Date()
         if settings.labHapticFeedback { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
         stats.addPageTurn()
+        let wordsPages = viewModel.buildPages(forChapter: currentChapter)
+        if wordsPages.indices.contains(currentPage) {
+            stats.addWords(wordsPages[currentPage].content.string.count)
+        }
         updateStatus()
         saveProgress()
     }

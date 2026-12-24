@@ -66,6 +66,19 @@ final class ReadingStatsStore: ObservableObject {
         save()
     }
 
+    func addWords(_ n: Int) {
+        guard n > 0 else { return }
+        let key = Self.dayKey()
+        var d = stats.daily[key] ?? DailyReadingStat()
+        d.words = (d.words ?? 0) + n
+        stats.daily[key] = d
+        save()
+    }
+
+    var wordsRead: Int {
+        stats.daily.values.reduce(0) { $0 + ($1.words ?? 0) }
+    }
+
     func noteOpened(_ id: UUID) {
         if !stats.openedBookIDs.contains(id.uuidString) {
             stats.openedBookIDs.append(id.uuidString)
