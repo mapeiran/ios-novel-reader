@@ -25,6 +25,7 @@ struct ReaderSettingsContent: View {
                     ForEach(ReaderTextAlignment.allCases) { Text($0.rawValue).tag($0) }
                 }
                 NavigationLink("间距设置") { ReaderSpacingView() }
+                Toggle("下划线", isOn: $settings.highlightUnderline)
             }
 
             Section("外观") {

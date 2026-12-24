@@ -46,6 +46,7 @@ struct BookshelfView: View {
     @State private var quickFilter = ""
     @State private var filterConditionMode = "全部满足"
     @State private var showFilterPanel = false
+    @State private var showShelfAdvanced = false
     @State private var filterSize = "全部"
     @State private var filterFormat = "全部"
     @State private var filterWordCount = "全部"
@@ -274,6 +275,7 @@ struct BookshelfView: View {
                                  filterRating: $filterRating,
                                  quickFilter: $quickFilter)
             }
+            .sheet(isPresented: $showShelfAdvanced) { NavigationStack { ShelfSettingsView() } }
             .onAppear {
                 let a = ProcessInfo.processInfo.arguments
                 if let i = a.firstIndex(of: "-shelfLayout"), i + 1 < a.count, let m = ShelfLayoutMode(rawValue: a[i + 1]) { layout = m }
@@ -610,6 +612,7 @@ struct BookshelfView: View {
             ForEach(ShelfLayoutMode.allCases) { m in
                 Button(m.rawValue) { NotificationCenter.default.post(name: .readingoSetShelfLayout, object: m.rawValue) }
             }
+            Button("书架高级配置") { showShelfAdvanced = true }
         }
         Section("文件排序") {
             ForEach(ShelfSort.allCases) { s in
