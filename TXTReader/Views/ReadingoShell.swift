@@ -472,6 +472,7 @@ struct ShelfSearchSheet: View {
     @State private var query = ""
     @State private var searchType: ShelfSearchType = .name
     @State private var readingBook: Book?
+    @State private var history: [String] = UserDefaults.standard.stringArray(forKey: "shelfSearchHistory") ?? []
 
     private func matches(_ book: Book, _ q: String) -> Bool {
         switch searchType {
@@ -521,6 +522,18 @@ struct ShelfSearchSheet: View {
         return String(format: "%.1f%%", b.progress * 100)
     }
 
+    private var isQueryEmpty: Bool { query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    private func pushHistory(_ q: String) {
+        let t = q.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return }
+        var h = history.filter { $0 != t }
+        h.insert(t, at: 0)
+        if h.count > 12 { h = Array(h.prefix(12)) }
+        history = h
+        UserDefaults.standard.set(h, forKey: "shelfSearchHistory")
+    }
+
     private var results: [Book] {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q.isEmpty { return library.books }
@@ -548,15 +561,41 @@ struct ShelfSearchSheet: View {
                     .padding(.vertical, 8)
                 }
 
-                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                if isQueryEmpty {
+                    if !history.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("搜索历史").font(.system(size: 16, weight: .semibold)).foregroundColor(palette.textPrimary)
+                                Spacer()
+                                Button("清空") {
+                                    history = []
+                                    UserDefaults.standard.set([String](), forKey: "shelfSearchHistory")
+                                }
+                                .font(.system(size: 12)).foregroundColor(palette.textSecondary)
+                            }
+                            ForEach(history, id: \.self) { h in
+                                Button { query = h } label: {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "clock").font(.system(size: 12)).foregroundColor(palette.textTertiary)
+                                        Text(h).font(.system(size: 15)).foregroundColor(palette.textPrimary)
+                                        Spacer()
+                                    }
+                                    .padding(.vertical, 6)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        Spacer(minLength: 0)
+                    }
+                } else {
                     Text("找到 \(results.count) 本书")
                         .font(.system(size: 13)).foregroundColor(palette.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 4)
-                }
                 List(results) { book in
-                    Button { readingBook = book } label: {
+                    Button { pushHistory(query); readingBook = book } label: {
                         HStack(alignment: .top, spacing: 10) {
                             BookCoverView(book: book, width: 46, height: 62, cornerRadius: 4)
                             VStack(alignment: .leading, spacing: 3) {
@@ -579,7 +618,9 @@ struct ShelfSearchSheet: View {
                     .buttonStyle(.plain)
                 }
             }
+                }
             .searchable(text: $query, prompt: "搜索")
+            .onSubmit(of: .search) { pushHistory(query) }
             .navigationTitle("搜索")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
             .fullScreenCover(item: $readingBook) { book in
