@@ -36,12 +36,18 @@ final class SystemCategoryStore: ObservableObject {
     @Published var hidden: Set<String>
 
     init() {
-        let saved = (d.string(forKey: "sysCategoryOrder") ?? "")
-            .split(separator: ",").map(String.init).compactMap(SystemCategoryKey.init(rawValue:))
-        var o = saved
-        for k in SystemCategoryKey.allCases where !o.contains(k) { o.append(k) }
-        order = o
+        if d.bool(forKey: "sysCategoryOrderSet") {
+            order = (d.string(forKey: "sysCategoryOrder") ?? "")
+                .split(separator: ",").map(String.init).compactMap(SystemCategoryKey.init(rawValue:))
+        } else {
+            order = SystemCategoryKey.allCases
+        }
         hidden = Set(d.stringArray(forKey: "sysCategoryHidden") ?? [])
+    }
+
+    private func saveOrder() {
+        d.set(order.map(\.rawValue).joined(separator: ","), forKey: "sysCategoryOrder")
+        d.set(true, forKey: "sysCategoryOrderSet")
     }
 
     var visible: [SystemCategoryKey] { order.filter { !hidden.contains($0.rawValue) } }
@@ -53,7 +59,14 @@ final class SystemCategoryStore: ObservableObject {
 
     func move(from source: IndexSet, to destination: Int) {
         order.move(fromOffsets: source, toOffset: destination)
-        d.set(order.map(\.rawValue).joined(separator: ","), forKey: "sysCategoryOrder")
+        saveOrder()
+    }
+
+    func delete(_ key: SystemCategoryKey) {
+        order.removeAll { $0 == key }
+        hidden.insert(key.rawValue)
+        saveOrder()
+        d.set(Array(hidden), forKey: "sysCategoryHidden")
     }
 
     func reset() {
@@ -61,6 +74,7 @@ final class SystemCategoryStore: ObservableObject {
         hidden = []
         d.removeObject(forKey: "sysCategoryOrder")
         d.removeObject(forKey: "sysCategoryHidden")
+        d.set(false, forKey: "sysCategoryOrderSet")
     }
 }
 
@@ -112,9 +126,12 @@ struct SystemCategoryConfigView: View {
                             .tint(palette.brand)
                     }
                     .listRowBackground(palette.surface)
-                    .deleteDisabled(true)
                 }
                 .onMove { from, to in store.move(from: from, to: to) }
+                .onDelete { idx in
+                    let keys = idx.compactMap { i in store.order.indices.contains(i) ? store.order[i] : nil }
+                    for k in keys { store.delete(k) }
+                }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
