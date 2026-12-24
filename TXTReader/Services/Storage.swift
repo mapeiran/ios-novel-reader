@@ -7,9 +7,13 @@ final class Storage {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    init() {
-        let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        root = base.appendingPathComponent("TXTReader", isDirectory: true)
+    init(root custom: URL? = nil) {
+        if let custom {
+            root = custom
+        } else {
+            let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            root = base.appendingPathComponent("TXTReader", isDirectory: true)
+        }
         booksDirectory = root.appendingPathComponent("Books", isDirectory: true)
         try? FileManager.default.createDirectory(at: booksDirectory, withIntermediateDirectories: true)
         encoder.outputFormatting = [.prettyPrinted]

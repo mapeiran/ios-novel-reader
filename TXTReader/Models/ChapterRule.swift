@@ -14,5 +14,13 @@ struct ChapterRule: Codable, Hashable {
         return list
     }()
 
-    static var enabledRules: [ChapterRule] { all.filter { $0.enable } }
+    static var enabledRules: [ChapterRule] {
+        var rules = all.filter { $0.enable }
+        if !rules.contains(where: { $0.name == "章节标题（带标题）" }) {
+            rules.append(ChapterRule(enable: true, name: "章节标题（带标题）",
+                rule: "^\\s{0,4}第\\s{0,4}[\\d〇零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟]{1,10}\\s{0,4}(?:章|节|卷|回|话)\\s*[、:：\\-—]?\\s*.{0,40}$",
+                example: "第一章 开端"))
+        }
+        return rules
+    }
 }

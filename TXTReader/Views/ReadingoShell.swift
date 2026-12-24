@@ -83,6 +83,7 @@ struct ReadingoShellView: View {
                 }
             }
             if a.contains("-formatSelfTest") { Self.formatSelfTest() }
+            if a.contains("-fullSelfTest") { SelfTest.runAll() }
             if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count {
                 switch a[i + 1] {
                 case "shelf", "书架": tab = .shelf
