@@ -180,7 +180,10 @@ final class ReaderViewController: UIViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var prefersStatusBarHidden: Bool { !settings.showStatusBar }
+    override var prefersStatusBarHidden: Bool {
+        if settings.pageTurnStyle == .scroll { return !settings.scrollShowStatusBar }
+        return !settings.showStatusBar
+    }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
@@ -493,6 +496,7 @@ final class ReaderViewController: UIViewController {
     }
 
     private func applySettings() {
+        setNeedsStatusBarAppearanceUpdate()
         guard didSetup else { return }
         let anchor = anchorCharOffset()
         viewModel.typography = effectiveTypography
