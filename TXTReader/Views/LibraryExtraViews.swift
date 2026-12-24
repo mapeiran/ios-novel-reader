@@ -107,3 +107,76 @@ struct TrashView: View {
         .navigationTitle("回收站")
     }
 }
+
+/// 书库「文件」页
+struct FilesView: View {
+    @EnvironmentObject var library: LibraryStore
+    @Environment(\.appPalette) private var palette
+
+    private var uncategorized: [Book] { library.books.filter { $0.categoryID == nil } }
+
+    private var docsFilesCount: Int {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let items = (try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        return items.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == false }.count
+    }
+
+    var body: some View {
+        List {
+            Section("手机上的文件") {
+                NavigationLink { BookFileList(title: "所有文件", books: library.books) } label: { fileRow("所有文件", library.books.count) }
+                NavigationLink { BookFileList(title: "应用文档目录下的文件", books: []) } label: { fileRow("应用文档目录下的文件", docsFilesCount) }
+                plainRow("从其它应用打开的文件", 0)
+                plainRow("解压压缩的文件", 0)
+                plainRow("使用 WiFi 上传的文件", 0)
+            }
+            Section("未分类") {
+                NavigationLink { BookFileList(title: "未分类", books: uncategorized) } label: { fileRow("未分类", uncategorized.count) }
+            }
+            Section {
+                Text("从各种渠道导入的文件").font(.caption).foregroundColor(.secondary)
+                Text("尚未分配到任何分类的文件").font(.caption).foregroundColor(.secondary)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("文件")
+    }
+
+    private func fileRow(_ title: String, _ count: Int) -> some View {
+        HStack {
+            Text(title).foregroundColor(palette.textPrimary)
+            Spacer()
+            Text("\(count)").foregroundColor(palette.textSecondary)
+        }
+    }
+
+    private func plainRow(_ title: String, _ count: Int) -> some View {
+        fileRow(title, count)
+    }
+}
+
+/// 文件列表（简单书名 + 大小）
+struct BookFileList: View {
+    let title: String
+    let books: [Book]
+    @Environment(\.appPalette) private var palette
+
+    var body: some View {
+        List {
+            if books.isEmpty {
+                Text("没有文件").foregroundColor(palette.textSecondary)
+            }
+            ForEach(books) { book in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(book.title).foregroundColor(palette.textPrimary).lineLimit(2)
+                    Text(ByteCountFormatter.string(fromByteCount: book.fileSize, countStyle: .file) + " · " + (book.author ?? ""))
+                        .font(.caption).foregroundColor(palette.textSecondary)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle(title)
+    }
+}

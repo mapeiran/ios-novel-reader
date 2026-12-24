@@ -199,6 +199,7 @@ struct LibraryHubView: View {
                     NavigationLink { ReadingReportView() } label: { hubRow("年度阅读报告", "calendar") }
                 }
                 Section("资源") {
+                    NavigationLink { FilesView() } label: { hubRowCount("文件", "doc", library.books.count) }
                     NavigationLink { CategoryManagementView() } label: { hubRowCount("分类", "folder", categoryStore.categories.count) }
                     NavigationLink { TagListView() } label: { hubRowCount("标签", "tag", library.allTags.count) }
                     NavigationLink { AuthorListView() } label: { hubRowCount("作者", "person", authorCount) }
