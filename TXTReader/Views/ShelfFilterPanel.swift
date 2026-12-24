@@ -22,6 +22,7 @@ struct ShelfFilterPanel: View {
     @State private var showCategoryManager = false
     @State private var condItem: CondSheetItem?
     @State private var condSelection = ""
+    @State private var categorySearch = ""
 
     private let tabNames = ["分类", "标签", "作者", "筛选"]
 
@@ -115,6 +116,17 @@ struct ShelfFilterPanel: View {
 
     private var categoryTab: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").font(.system(size: 13)).foregroundColor(palette.textSecondary)
+                TextField("搜索分类", text: $categorySearch).font(.system(size: 15))
+                if !categorySearch.isEmpty {
+                    Button { categorySearch = "" } label: { Image(systemName: "xmark.circle.fill").foregroundColor(palette.textTertiary) }
+                        .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(palette.surface, in: Capsule())
             HStack {
                 Text("系统分类").font(.system(size: 13)).foregroundColor(palette.textTertiary)
                 Spacer()
@@ -126,8 +138,8 @@ struct ShelfFilterPanel: View {
                 categoryRow("未分类", library.books.filter { $0.categoryID == nil }.count) { categoryFilter = .uncategorized; dismiss() }
                 categoryRow("喜欢", library.books.filter { $0.isFavorite }.count) { quickFilter = "喜欢"; dismiss() }
                 categoryRow("未读", library.books.filter { $0.progress <= 0.001 }.count) { filterProgress = "未读"; dismiss() }
-                categoryRow("已读完", library.books.filter { $0.progress >= 0.995 }.count) { filterProgress = "已读完"; dismiss() }
-                categoryRow("在读", library.books.filter { $0.progress > 0.001 && $0.progress < 0.995 }.count) { filterProgress = "在读"; dismiss() }
+                categoryRow("已读", library.books.filter { $0.progress >= 0.995 }.count) { filterProgress = "已读"; dismiss() }
+                categoryRow("阅读中", library.books.filter { $0.progress > 0.001 && $0.progress < 0.995 }.count) { filterProgress = "阅读中"; dismiss() }
                 categoryRow("弃文", library.books.filter { $0.status == .abandoned }.count) { quickFilter = "弃文"; dismiss() }
             }
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -139,7 +151,7 @@ struct ShelfFilterPanel: View {
                 Button("添加分类") { showCategoryManager = true }.font(.system(size: 12)).foregroundColor(palette.brand)
             }
             VStack(spacing: 0) {
-                ForEach(categoryStore.categories) { c in
+                ForEach(categoryStore.categories.filter { categorySearch.isEmpty || categoryStore.path(of: $0).localizedCaseInsensitiveContains(categorySearch) }) { c in
                     categoryRow(categoryStore.path(of: c), library.books.filter { $0.categoryID == c.id }.count) {
                         categoryFilter = .category(c.id); dismiss()
                     }
@@ -286,7 +298,7 @@ struct ShelfFilterPanel: View {
 
     private func condOptions(_ field: String) -> [String] {
         switch field {
-        case "进度": return ["未读", "在读", "已读完", "全部"]
+        case "进度": return ["未读", "阅读中", "已读", "全部"]
         case "大小": return ["小于1MB", "1-5MB", "大于5MB", "全部"]
         case "字数": return ["小于10万", "10-50万", "大于50万", "全部"]
         case "格式": return ["TXT", "EPUB", "DOCX", "HTML", "全部"]

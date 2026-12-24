@@ -469,6 +469,12 @@ struct ShelfSearchSheet: View {
     @EnvironmentObject var library: LibraryStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appPalette) private var palette
+    @ObservedObject private var searchCategoryStore = CategoryStore.shared
+    @State private var selectMode = false
+    @State private var selectedIDs: Set<UUID> = []
+    @State private var showSearchDeleteConfirm = false
+    @State private var shareZip: SharedZip?
+    @State private var zipError: String?
     @State private var query = ""
     @State private var searchType: ShelfSearchType = .name
     @State private var readingBook: Book?
@@ -517,7 +523,7 @@ struct ShelfSearchSheet: View {
     }
 
     private func searchProgressText(_ b: Book) -> String {
-        if b.progress >= 0.995 { return "已读完" }
+        if b.progress >= 0.995 { return "已读" }
         if b.progress <= 0.001 { return "未读" }
         return String(format: "%.1f%%", b.progress * 100)
     }
@@ -532,6 +538,72 @@ struct ShelfSearchSheet: View {
         if h.count > 12 { h = Array(h.prefix(12)) }
         history = h
         UserDefaults.standard.set(h, forKey: "shelfSearchHistory")
+    }
+
+    private var selectedSearchBooks: [Book] { library.books.filter { selectedIDs.contains($0.id) } }
+
+    private func toggleSearchSelection(_ book: Book) {
+        if selectedIDs.contains(book.id) { selectedIDs.remove(book.id) } else { selectedIDs.insert(book.id) }
+    }
+
+    private func deleteSearchSelection() {
+        for b in selectedSearchBooks { library.delete(b) }
+        selectedIDs.removeAll()
+        selectMode = false
+    }
+
+    private func moveSearchSelection(to id: UUID?) {
+        for var b in selectedSearchBooks { b.categoryID = id; library.update(b) }
+    }
+
+    private func compressAndShare() {
+        let books = selectedSearchBooks
+        guard !books.isEmpty else { return }
+        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("TXTReader-\(books.count)本.zip")
+        do {
+            let files: [(name: String, url: URL)] = books.map { b in
+                let ext = (b.filePath as NSString).pathExtension
+                let safeTitle = b.title.replacingOccurrences(of: "/", with: "_")
+                let name = safeTitle + "." + (ext.isEmpty ? "txt" : ext)
+                return (name, URL(fileURLWithPath: b.filePath))
+            }
+            try SimpleZip.makeZip(files: files, to: dest)
+            shareZip = SharedZip(url: dest)
+        } catch {
+            zipError = error.localizedDescription
+        }
+    }
+
+    private var searchActionBar: some View {
+        HStack(spacing: 8) {
+            Button(selectMode ? "取消" : "选择") {
+                selectMode.toggle()
+                if !selectMode { selectedIDs.removeAll() }
+            }
+            .frame(maxWidth: .infinity)
+            Menu("移动") {
+                ForEach(searchCategoryStore.categories) { c in
+                    Button(searchCategoryStore.path(of: c)) { moveSearchSelection(to: c.id) }
+                }
+                Divider()
+                Button("移除分类") { moveSearchSelection(to: nil) }
+            }
+            .frame(maxWidth: .infinity)
+            .disabled(selectedIDs.isEmpty)
+            Button("删除") { showSearchDeleteConfirm = true }
+                .frame(maxWidth: .infinity)
+                .disabled(selectedIDs.isEmpty)
+            Button("压缩分享") { compressAndShare() }
+                .frame(maxWidth: .infinity)
+                .disabled(selectedIDs.isEmpty)
+        }
+        .font(.system(size: 15, weight: .medium))
+        .padding(.vertical, 12)
+        .padding(.horizontal, 8)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.divider.opacity(0.4), lineWidth: 0.5))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
     }
 
     private var results: [Book] {
@@ -595,8 +667,17 @@ struct ShelfSearchSheet: View {
                         .padding(.horizontal, 16)
                         .padding(.bottom, 4)
                 List(results) { book in
-                    Button { pushHistory(query); readingBook = book } label: {
+                    Button {
+                        if selectMode { toggleSearchSelection(book) }
+                        else { pushHistory(query); readingBook = book }
+                    } label: {
                         HStack(alignment: .top, spacing: 10) {
+                            if selectMode {
+                                Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 22))
+                                    .foregroundColor(selectedIDs.contains(book.id) ? palette.brand : palette.textTertiary)
+                                    .padding(.top, 18)
+                            }
                             BookCoverView(book: book, width: 46, height: 62, cornerRadius: 4)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(book.title).font(.system(size: 16, weight: .medium)).foregroundColor(palette.textPrimary).lineLimit(2)
@@ -619,6 +700,30 @@ struct ShelfSearchSheet: View {
                 }
             }
                 }
+            .safeAreaInset(edge: .bottom) { searchActionBar }
+            .confirmationDialog("删除选中的 \(selectedIDs.count) 本书？", isPresented: $showSearchDeleteConfirm, titleVisibility: .visible) {
+                Button("删除", role: .destructive) { deleteSearchSelection() }
+                Button("取消", role: .cancel) {}
+            }
+            .sheet(item: $shareZip) { z in
+                VStack(spacing: 14) {
+                    Image(systemName: "doc.zipper").font(.system(size: 44)).foregroundColor(palette.brand).padding(.top, 18)
+                    Text(z.url.lastPathComponent).font(.system(size: 15, weight: .semibold)).foregroundColor(palette.textPrimary)
+                    Text("已压缩 \(selectedIDs.count) 本书").font(.system(size: 13)).foregroundColor(palette.textSecondary)
+                    ShareLink(item: z.url) {
+                        Label("分享压缩包", systemImage: "square.and.arrow.up")
+                            .font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                            .frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .background(palette.brand, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    Button("完成") { shareZip = nil }.foregroundColor(palette.textSecondary)
+                }
+                .padding(.horizontal, 16)
+                .presentationDetents([.height(300)])
+            }
+            .alert("压缩失败", isPresented: Binding(get: { zipError != nil }, set: { if !$0 { zipError = nil } })) {
+                Button("好") { zipError = nil }
+            } message: { Text(zipError ?? "") }
             .searchable(text: $query, prompt: "搜索")
             .onSubmit(of: .search) { pushHistory(query) }
             .navigationTitle("搜索")
@@ -628,4 +733,9 @@ struct ShelfSearchSheet: View {
             }
         }
     }
+}
+
+struct SharedZip: Identifiable {
+    let id = UUID()
+    let url: URL
 }

@@ -121,8 +121,8 @@ struct BookshelfView: View {
                 var ops: [Bool] = []
                 if filterProgress != "全部" {
                     ops.append(filterProgress == "未读" ? b.progress <= 0.001
-                               : (filterProgress == "在读" ? (b.progress > 0.001 && b.progress < 0.995)
-                                  : (filterProgress == "已读完" ? b.progress >= 0.995 : true)))
+                               : (filterProgress == "阅读中" ? (b.progress > 0.001 && b.progress < 0.995)
+                                  : (filterProgress == "已读" ? b.progress >= 0.995 : true)))
                 }
                 if filterSize != "全部" {
                     ops.append(filterSize == "小于1MB" ? b.fileSize < 1_000_000
@@ -838,7 +838,7 @@ struct BookshelfView: View {
     }
 
     private func progressLabel(_ book: Book) -> String {
-        if book.progress >= 0.995 { return "已读完" }
+        if book.progress >= 0.995 { return "已读" }
         if book.progress <= 0.001 { return "未读" }
         return String(format: "%.1f%%", book.progress * 100)
     }

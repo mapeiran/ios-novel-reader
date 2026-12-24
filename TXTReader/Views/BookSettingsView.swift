@@ -58,9 +58,12 @@ struct BookSettingsView: View {
                                in: 0...30, step: 1)
                         Text("\(Int(bs.paragraphSpacing ?? settings.paragraphSpacing))").frame(width: 30, alignment: .trailing)
                     }
-                    Toggle("首行缩进", isOn: Binding(
+                    Picker("首行缩进", selection: Binding(
                         get: { bs.firstLineIndent ?? settings.firstLineIndent },
-                        set: { v in store.update(bookID) { $0.firstLineIndent = v } }))
+                        set: { v in store.update(bookID) { $0.firstLineIndent = v } })) {
+                        Text("无").tag(false)
+                        Text("两字").tag(true)
+                    }
                 }
             }
 

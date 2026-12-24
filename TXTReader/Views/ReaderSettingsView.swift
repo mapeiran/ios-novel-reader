@@ -20,7 +20,10 @@ struct ReaderSettingsContent: View {
             }
 
             Section("排版") {
-                Toggle("首行缩进", isOn: $settings.firstLineIndent)
+                Picker("首行缩进", selection: $settings.firstLineIndent) {
+                    Text("无").tag(false)
+                    Text("两字").tag(true)
+                }
                 Picker("对齐方式", selection: $settings.textAlignment) {
                     ForEach(ReaderTextAlignment.allCases) { Text($0.rawValue).tag($0) }
                 }
