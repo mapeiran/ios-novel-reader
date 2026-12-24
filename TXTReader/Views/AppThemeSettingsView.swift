@@ -84,7 +84,7 @@ struct AppThemeSettingsView: View {
             Section("书架") {
                 Toggle("书架顶部显示分类", isOn: $settings.shelfTopShowCategories)
                 Picker("书架顶部视图", selection: $settings.shelfTopView) {
-                    Text("默认").tag("默认")
+                    Text("默认").tag("默认"); Text("隐藏").tag("隐藏")
                 }
                 NavigationLink("更多书架设置") { ShelfSettingsView() }
                 Picker("阅读菜单样式", selection: $settings.readerMenuStyle) {

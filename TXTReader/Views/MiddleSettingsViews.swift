@@ -44,6 +44,7 @@ struct ShelfSettingsView: View {
 /// 主题设置（Readingo 39）
 struct ThemeSettingsView: View {
     @EnvironmentObject var settings: ReaderSettings
+    @ObservedObject private var categoryStore = CategoryStore.shared
 
     var body: some View {
         Form {
@@ -65,6 +66,9 @@ struct ThemeSettingsView: View {
                 Toggle("启动时随机切换主题", isOn: $settings.themeRandomOnLaunch)
                 Picker("随机主题范围", selection: $settings.themeRandomScope) {
                     Text("全部分类").tag("全部分类")
+                    ForEach(categoryStore.categories) { c in
+                        Text(c.name).tag(c.name)
+                    }
                 }
                 Text("勾选分类将参与书架菜单与启动时的随机主题切换，未勾选分类将被排除。")
                     .font(.caption).foregroundColor(.secondary)

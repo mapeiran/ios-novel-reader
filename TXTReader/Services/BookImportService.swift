@@ -46,7 +46,10 @@ final class BookImportService {
         guard decoded.text.contains(where: { !$0.isWhitespace }) else { throw ImportError.empty }
         try? decoded.text.data(using: .utf8)?.write(to: dest, options: .atomic)
 
-        let chapters = ChapterParser.parse(text: decoded.text)
+        let wantManual = UserDefaults.standard.string(forKey: "reader.chapterGenerateStrategy") == "手动"
+        let chapters = wantManual
+            ? [Chapter(index: 0, title: "全文", start: 0, end: (decoded.text as NSString).length)]
+            : ChapterParser.parse(text: decoded.text)
         var book = Book(title: url.deletingPathExtension().lastPathComponent, filePath: dest.path)
         book.encoding = decoded.encoding
         book.fileSize = Int64(data.count)
@@ -226,7 +229,10 @@ final class BookImportService {
         let dest = storage.bookFileURL(for: id)
         try normalized.data(using: .utf8)?.write(to: dest, options: .atomic)
 
-        let chapters = ChapterParser.parse(text: normalized)
+        let wantManual = UserDefaults.standard.string(forKey: "reader.chapterGenerateStrategy") == "手动"
+        let chapters = wantManual
+            ? [Chapter(index: 0, title: "全文", start: 0, end: (normalized as NSString).length)]
+            : ChapterParser.parse(text: normalized)
         var book = Book(title: title, filePath: dest.path)
         book.encoding = "UTF-8"
         book.fileSize = Int64(normalized.utf8.count)

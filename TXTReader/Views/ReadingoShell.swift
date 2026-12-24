@@ -135,7 +135,7 @@ struct ReadingoShellView: View {
             .overlay(Capsule().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
             .padding(.vertical, 4)
 
-            if tab == .shelf { shelfBar }
+            if tab == .shelf && settings.shelfTopView != "隐藏" { shelfBar }
         }
     }
 

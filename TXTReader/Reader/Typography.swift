@@ -18,6 +18,7 @@ struct Typography {
     var chapterTitleSize: CGFloat = 30
     var chapterTitleSpacing: CGFloat = 25
     var chapterTitleAlign: NSTextAlignment = .center
+    var chapterTitleHighlight: Bool = false
 
     func applyingChapterTitle(to attr: NSAttributedString, title: String) -> NSAttributedString {
         guard !title.isEmpty else { return attr }
@@ -35,6 +36,9 @@ struct Typography {
             ps.alignment = chapterTitleAlign
             ps.paragraphSpacing = chapterTitleSpacing
             m.addAttributes([.font: UIFont.systemFont(ofSize: chapterTitleSize, weight: .bold), .paragraphStyle: ps], range: r)
+        }
+        if chapterTitleHighlight {
+            m.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: r)
         }
         return m
     }

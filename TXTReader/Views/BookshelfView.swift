@@ -34,6 +34,7 @@ struct BookshelfView: View {
     @State private var searchText = ""
     @State private var sort: ShelfSort = .added
     @State private var readingBook: Book?
+    @State private var openingBook: Book?
     @State private var showImporter = false
     @State private var importing = false
     @State private var message: String?
@@ -208,6 +209,16 @@ struct BookshelfView: View {
             }
             .overlay {
                 if importing { ProgressView("导入中…").padding(20).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12)) }
+            }
+            .overlay {
+                if let ob = openingBook {
+                    ZStack {
+                        Color.black.opacity(0.35).ignoresSafeArea()
+                        BookCoverView(book: ob, width: 210, height: 277, cornerRadius: settings.shelfCoverCorner ? 10 : 0)
+                            .shadow(radius: 16)
+                    }
+                    .transition(.opacity)
+                }
             }
             .alert("提示", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("好", role: .cancel) { message = nil }
@@ -485,7 +496,7 @@ struct BookshelfView: View {
                 .font(.caption)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(selected ? palette.brand.opacity(0.18) : palette.backgroundSecondary,
+                .background(selected ? palette.brand.opacity(0.18) : (settings.shelfCategoryCoverTransparent ? Color.clear : palette.backgroundSecondary),
                             in: Capsule())
                 .foregroundColor(selected ? palette.brand : palette.textPrimary)
         }
@@ -593,22 +604,19 @@ struct BookshelfView: View {
         ScrollView {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: settings.shelfGridColumns), spacing: 18) {
                 ForEach(displayedBooks) { book in
-                    Button {
-                        handleBookTap(book)
-                    } label: {
-                        gridCell(book)
-                            .overlay(alignment: .topTrailing) {
-                                if selectionMode {
-                                    Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
-                                        .font(.title2)
-                                        .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
-                                        .padding(4)
-                                        .background(.thinMaterial, in: Circle())
-                                }
+                    gridCell(book)
+                        .overlay(alignment: .topTrailing) {
+                            if selectionMode {
+                                Image(systemName: selectedIDs.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                                    .font(.title2)
+                                    .foregroundColor(selectedIDs.contains(book.id) ? .accentColor : .secondary)
+                                    .padding(4)
+                                    .background(.thinMaterial, in: Circle())
                             }
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu { contextMenu(book) }
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { handleBookTap(book) }
+                        .contextMenu { contextMenu(book) }
                 }
             }
             .padding(14)
@@ -725,15 +733,30 @@ struct BookshelfView: View {
         return String(format: "%.1f%%", book.progress * 100)
     }
 
-    private func handleBookTap(_ book: Book) {
+    private func performShelfAction(_ action: String, book: Book) {
         if selectionMode { toggleSelection(book); return }
-        switch settings.shelfClickAction {
+        switch action {
         case "选择":
             selectionMode = true
             toggleSelection(book)
         case "书籍详情":
             detailBook = book
         default:
+            openBookWithAnimation(book)
+        }
+    }
+
+    private func handleBookTap(_ book: Book) { performShelfAction(settings.shelfClickAction, book: book) }
+    private func handleCoverTap(_ book: Book) { performShelfAction(settings.shelfCoverTapAction, book: book) }
+
+    private func openBookWithAnimation(_ book: Book) {
+        if settings.shelfOpenCoverAnimation {
+            withAnimation(.easeInOut(duration: 0.28)) { openingBook = book }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                openingBook = nil
+                readingBook = book
+            }
+        } else {
             readingBook = book
         }
     }
@@ -752,6 +775,7 @@ struct BookshelfView: View {
                 .frame(height: 30, alignment: .top)
             BookCoverView(book: book, width: coverW, height: coverH, cornerRadius: settings.shelfCoverCorner ? 6 : 0)
                 .shadow(color: settings.shelfCoverShadow ? .black.opacity(0.18) : .clear, radius: 4, x: 0, y: 2)
+                .overlay { Color.clear.contentShape(Rectangle()).onTapGesture { handleCoverTap(book) } }
             Text(progressLabel(book))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(palette.brand)

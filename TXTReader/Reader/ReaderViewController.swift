@@ -1080,6 +1080,7 @@ final class ReaderViewController: UIViewController {
         case "波浪线": style.insert(.patternDot)
         default: break
         }
+        if settings.highlightLineStyle == "实线" && settings.highlightUnderlineStyle == "虚线" { style.insert(.patternDash) }
         return style.rawValue
     }
 
@@ -1209,7 +1210,16 @@ final class ReaderViewController: UIViewController {
 
         let alert = UIAlertController(title: "已选文字", message: String(quote.prefix(80)), preferredStyle: .actionSheet)
         alert.addAction(UIAlertAction(title: "复制", style: .default) { _ in UIPasteboard.general.string = quote })
-        for (name, hex) in [("黄色划线", "#FFD54F"), ("绿色划线", "#A5D6A7"), ("蓝色划线", "#90CAF9"), ("粉色划线", "#F8BBD0")] {
+        var paletteColors: [(String, String)] = [("黄色划线", "#FFD54F"), ("绿色划线", "#A5D6A7"), ("蓝色划线", "#90CAF9"), ("粉色划线", "#F8BBD0")]
+        if settings.highlightMenuMode == "进阶" {
+            paletteColors += [("紫色划线", "#CE93D8"), ("橙色划线", "#FFCC80"), ("灰色划线", "#B0BEC5")]
+            let dn = UserDefaults.standard.string(forKey: "highlightDefaultColor") ?? "黄"
+            let dhex = ["黄": "#FFD54F", "绿": "#A5D6A7", "蓝": "#90CAF9", "粉": "#F8BBD0"][dn] ?? "#FFD54F"
+            alert.addAction(UIAlertAction(title: "用默认颜色划线（\(dn)）", style: .default) { [weak self] _ in
+                self?.addHighlight(chapter: chapter, offset: absOffset, length: range.length, colorHex: dhex, quote: quote, note: "")
+            })
+        }
+        for (name, hex) in paletteColors {
             alert.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in
                 self?.addHighlight(chapter: chapter, offset: absOffset, length: range.length, colorHex: hex, quote: quote, note: "")
             })

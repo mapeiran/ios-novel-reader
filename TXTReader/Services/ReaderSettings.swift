@@ -294,7 +294,8 @@ final class ReaderSettings: ObservableObject {
                    chapterTitleSeparate: chapterTitleSeparateStyle,
                    chapterTitleSize: CGFloat(chapterTitleSize),
                    chapterTitleSpacing: CGFloat(chapterTitleSpacing),
-                   chapterTitleAlign: chapterTitleAlignment == "左对齐" ? .left : (chapterTitleAlignment == "右对齐" ? .right : .center))
+                   chapterTitleAlign: chapterTitleAlignment == "左对齐" ? .left : (chapterTitleAlignment == "右对齐" ? .right : .center),
+                   chapterTitleHighlight: highlightChapterTitle)
     }
 
     var typography: Typography { typography(for: theme) }
