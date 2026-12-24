@@ -82,6 +82,9 @@ struct ReadingoShellView: View {
             if let i = a.firstIndex(of: "-startSettings"), i + 1 < a.count, a[i + 1] == "appearance" {
                 debugShowAppearance = true
             }
+            if let i = a.firstIndex(of: "-shelfCover"), i + 1 < a.count {
+                UserDefaults.standard.set(a[i + 1], forKey: "shelfDefaultCover")
+            }
             if a.contains("-openBook") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                     NotificationCenter.default.post(name: .readingoOpenFirstBook, object: nil)

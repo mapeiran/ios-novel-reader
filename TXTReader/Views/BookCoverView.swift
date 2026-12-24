@@ -13,12 +13,22 @@ struct BookCoverView: View {
                 Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
+            } else if let def = BookCoverView.defaultCoverImage {
+                Image(uiImage: def)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
             } else {
                 generated
             }
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+    }
+
+    static var defaultCoverImage: UIImage? {
+        guard let name = UserDefaults.standard.string(forKey: "shelfDefaultCover"), !name.isEmpty else { return nil }
+        guard let p = Bundle.main.path(forResource: name, ofType: "png") else { return nil }
+        return UIImage(contentsOfFile: p)
     }
 
     private var generated: some View {
