@@ -71,6 +71,8 @@ final class ReaderViewController: UIViewController {
     private let progressSlider = UISlider()
     private let chapterBottomButton = UIButton(type: .system)
     private let themeButton = UIButton(type: .system)
+    private let sliderPrevButton = UIButton(type: .system)
+    private let sliderNextButton = UIButton(type: .system)
     private let cornerTopLeft = UILabel()
     private let cornerBottomLeft = UILabel()
     private let cornerBottomRight = UILabel()
@@ -304,6 +306,12 @@ final class ReaderViewController: UIViewController {
         progressSlider.addTarget(self, action: #selector(progressSliderChanged(_:)), for: .touchUpInside)
         progressSlider.addTarget(self, action: #selector(progressSliderChanged(_:)), for: .touchUpOutside)
         bottomBar.addSubview(progressSlider)
+        sliderPrevButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
+        sliderPrevButton.addTarget(self, action: #selector(sliderPrevChapter), for: .touchUpInside)
+        bottomBar.addSubview(sliderPrevButton)
+        sliderNextButton.setImage(UIImage(systemName: "chevron.right"), for: .normal)
+        sliderNextButton.addTarget(self, action: #selector(sliderNextChapter), for: .touchUpInside)
+        bottomBar.addSubview(sliderNextButton)
         chapterBottomButton.setImage(UIImage(systemName: "list.bullet"), for: .normal)
         chapterBottomButton.addTarget(self, action: #selector(showChapters), for: .touchUpInside)
         bottomBar.addSubview(chapterBottomButton)
@@ -354,7 +362,16 @@ final class ReaderViewController: UIViewController {
         let by = view.bounds.height - bottom - h
         sessionLabel.frame = CGRect(x: 16, y: 0, width: 180, height: 18)
         remainingLabel.frame = CGRect(x: view.bounds.width - 16 - 180, y: 0, width: 180, height: 18)
-        progressSlider.frame = CGRect(x: 16, y: 18, width: view.bounds.width - 32, height: 20)
+        let sbW: CGFloat = 26
+        sliderPrevButton.isHidden = !settings.sliderShowButtons
+        sliderNextButton.isHidden = !settings.sliderShowButtons
+        if settings.sliderShowButtons {
+            sliderPrevButton.frame = CGRect(x: 12, y: 16, width: sbW, height: 24)
+            sliderNextButton.frame = CGRect(x: view.bounds.width - 12 - sbW, y: 16, width: sbW, height: 24)
+            progressSlider.frame = CGRect(x: 12 + sbW, y: 18, width: view.bounds.width - 24 - sbW * 2, height: 20)
+        } else {
+            progressSlider.frame = CGRect(x: 16, y: 18, width: view.bounds.width - 32, height: 20)
+        }
         backButton.frame = CGRect(x: 8, y: top + 4, width: 36, height: 36)
         titleLabel.isHidden = !settings.showReaderBookTitle
         if settings.showReaderBookTitle {
@@ -385,7 +402,7 @@ final class ReaderViewController: UIViewController {
         pageContainer.backgroundColor = .clear
         titleLabel.textColor = fg.withAlphaComponent(0.7)
         pageLabel.textColor = fg.withAlphaComponent(0.7)
-        for b in [backButton, chapterButton, bookmarkButton, speakButton, autoButton, searchButton, settingsButton, chapterBottomButton, themeButton] {
+        for b in [backButton, chapterButton, bookmarkButton, speakButton, autoButton, searchButton, settingsButton, chapterBottomButton, themeButton, sliderPrevButton, sliderNextButton] {
             b.tintColor = fg
             b.setTitleColor(fg, for: .normal)
         }
@@ -592,6 +609,16 @@ final class ReaderViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         if let pop = alert.popoverPresentationController { pop.sourceView = themeButton; pop.sourceRect = themeButton.bounds }
         present(alert, animated: true)
+    }
+
+    @objc private func sliderPrevChapter() {
+        guard currentChapter > 0 else { return }
+        jumpTo(chapter: currentChapter - 1)
+    }
+
+    @objc private func sliderNextChapter() {
+        guard currentChapter + 1 < viewModel.chapters.count else { return }
+        jumpTo(chapter: currentChapter + 1)
     }
 
     @objc private func progressSliderChanged(_ sender: UISlider) {

@@ -76,6 +76,7 @@ struct InterfaceSettingsView: View {
                     }
                 }
                 Toggle("章节列表全高", isOn: $settings.chapterListFullHeight)
+                Toggle("滑动条显示按钮", isOn: $settings.sliderShowButtons)
                 Picker("书签显示次序", selection: $settings.bookmarkSortOrder) {
                     Text("添加时间").tag("添加时间"); Text("阅读进度").tag("阅读进度")
                 }

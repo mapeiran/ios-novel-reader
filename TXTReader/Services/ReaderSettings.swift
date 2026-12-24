@@ -94,6 +94,7 @@ final class ReaderSettings: ObservableObject {
     @Published var chapterListFullHeight: Bool { didSet { defaults.set(chapterListFullHeight, forKey: "reader.chapterListFullHeight") } }
     @Published var chapterListTrailing: String { didSet { defaults.set(chapterListTrailing, forKey: "reader.chapterListTrailing") } }
     @Published var bookmarkSortOrder: String { didSet { defaults.set(bookmarkSortOrder, forKey: "reader.bookmarkSortOrder") } }
+    @Published var sliderShowButtons: Bool { didSet { defaults.set(sliderShowButtons, forKey: "reader.sliderShowButtons") } }
     @Published var noteSortOrder: String { didSet { defaults.set(noteSortOrder, forKey: "reader.noteSortOrder") } }
     @Published var showReaderRemaining: Bool { didSet { defaults.set(showReaderRemaining, forKey: "reader.showReaderRemaining") } }
     @Published var readerBottomBarAutoHide: Bool { didSet { defaults.set(readerBottomBarAutoHide, forKey: "reader.readerBottomBarAutoHide") } }
@@ -155,6 +156,7 @@ final class ReaderSettings: ObservableObject {
         chapterListFullHeight = d.object(forKey: "reader.chapterListFullHeight") != nil ? d.bool(forKey: "reader.chapterListFullHeight") : true
         chapterListTrailing = d.string(forKey: "reader.chapterListTrailing") ?? "页码"
         bookmarkSortOrder = d.string(forKey: "reader.bookmarkSortOrder") ?? "添加时间"
+        sliderShowButtons = d.bool(forKey: "reader.sliderShowButtons")
         noteSortOrder = d.string(forKey: "reader.noteSortOrder") ?? "添加时间"
         showReaderRemaining = d.object(forKey: "reader.showReaderRemaining") != nil ? d.bool(forKey: "reader.showReaderRemaining") : true
         readerBottomBarAutoHide = d.bool(forKey: "reader.readerBottomBarAutoHide")
