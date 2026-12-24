@@ -10,6 +10,7 @@ struct ReaderMarksView: View {
     let onJump: (Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var settings: ReaderSettings
     @ObservedObject private var bookmarkStore = BookmarkStore.shared
     @ObservedObject private var noteStore = NoteStore.shared
     @ObservedObject private var highlightStore = HighlightStore.shared
@@ -62,7 +63,9 @@ struct ReaderMarksView: View {
                 }
             }
             Section("全部书签") {
-                let list = bookmarkStore.forBook(book.id)
+                let list = bookmarkStore.forBook(book.id).sorted {
+                    settings.bookmarkSortOrder == "阅读进度" ? $0.charOffset < $1.charOffset : $0.createdAt > $1.createdAt
+                }
                 if list.isEmpty {
                     Text("暂无书签").foregroundColor(.secondary)
                 }
@@ -94,7 +97,9 @@ struct ReaderMarksView: View {
                 Button("在当前页添加笔记") { showNoteComposer = true }
             }
             Section("全部笔记") {
-                let list = noteStore.forBook(book.id)
+                let list = noteStore.forBook(book.id).sorted {
+                    settings.noteSortOrder == "阅读进度" ? $0.charOffset < $1.charOffset : $0.createdAt > $1.createdAt
+                }
                 if list.isEmpty {
                     Text("暂无笔记").foregroundColor(.secondary)
                 }

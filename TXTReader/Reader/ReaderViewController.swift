@@ -1263,7 +1263,7 @@ final class ReaderViewController: UIViewController {
                                    currentQuote: quote) { [weak self] offset in
             self?.jumpTo(offset: offset)
         }
-        present(UIHostingController(rootView: root), animated: true)
+        present(UIHostingController(rootView: root.environmentObject(settings)), animated: true)
     }
 
     @objc private func showSearch() {

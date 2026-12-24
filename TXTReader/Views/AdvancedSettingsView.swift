@@ -76,6 +76,12 @@ struct InterfaceSettingsView: View {
                     }
                 }
                 Toggle("章节列表全高", isOn: $settings.chapterListFullHeight)
+                Picker("书签显示次序", selection: $settings.bookmarkSortOrder) {
+                    Text("添加时间").tag("添加时间"); Text("阅读进度").tag("阅读进度")
+                }
+                Picker("笔记显示次序", selection: $settings.noteSortOrder) {
+                    Text("添加时间").tag("添加时间"); Text("阅读进度").tag("阅读进度")
+                }
                 Picker("章节列表后方数字", selection: $settings.chapterListTrailing) {
                     Text("无").tag("无")
                     Text("章节序号").tag("章节序号")
