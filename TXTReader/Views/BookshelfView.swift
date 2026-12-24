@@ -115,29 +115,29 @@ struct BookshelfView: View {
             }
         }
         if hasExtraFilters {
-            switch filterProgress {
-            case "未读": list = list.filter { $0.progress <= 0.001 }
-            case "在读": list = list.filter { $0.progress > 0.001 && $0.progress < 0.995 }
-            case "已读完": list = list.filter { $0.progress >= 0.995 }
-            default: break
-            }
-            switch filterSize {
-            case "小于1MB": list = list.filter { $0.fileSize < 1_000_000 }
-            case "1-5MB": list = list.filter { $0.fileSize >= 1_000_000 && $0.fileSize <= 5_000_000 }
-            case "大于5MB": list = list.filter { $0.fileSize > 5_000_000 }
-            default: break
-            }
-            if filterFormat != "全部" {
-                list = list.filter { b in
-                    let e = (b.filePath as NSString).pathExtension.uppercased()
-                    return (e.isEmpty ? "TXT" : e) == filterFormat
+            list = list.filter { b in
+                var ops: [Bool] = []
+                if filterProgress != "全部" {
+                    ops.append(filterProgress == "未读" ? b.progress <= 0.001
+                               : (filterProgress == "在读" ? (b.progress > 0.001 && b.progress < 0.995)
+                                  : (filterProgress == "已读完" ? b.progress >= 0.995 : true)))
                 }
-            }
-            switch filterWordCount {
-            case "小于10万": list = list.filter { $0.totalChars < 100_000 }
-            case "10-50万": list = list.filter { $0.totalChars >= 100_000 && $0.totalChars <= 500_000 }
-            case "大于50万": list = list.filter { $0.totalChars > 500_000 }
-            default: break
+                if filterSize != "全部" {
+                    ops.append(filterSize == "小于1MB" ? b.fileSize < 1_000_000
+                               : (filterSize == "1-5MB" ? (b.fileSize >= 1_000_000 && b.fileSize <= 5_000_000)
+                                  : (filterSize == "大于5MB" ? b.fileSize > 5_000_000 : true)))
+                }
+                if filterFormat != "全部" {
+                    let e = (b.filePath as NSString).pathExtension.uppercased()
+                    ops.append((e.isEmpty ? "TXT" : e) == filterFormat)
+                }
+                if filterWordCount != "全部" {
+                    ops.append(filterWordCount == "小于10万" ? b.totalChars < 100_000
+                               : (filterWordCount == "10-50万" ? (b.totalChars >= 100_000 && b.totalChars <= 500_000)
+                                  : (filterWordCount == "大于50万" ? b.totalChars > 500_000 : true)))
+                }
+                if ops.isEmpty { return true }
+                return filterConditionMode == "任一条件" ? ops.contains(true) : ops.allSatisfy { $0 }
             }
         }
         switch sort {
