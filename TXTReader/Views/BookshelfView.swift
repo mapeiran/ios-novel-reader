@@ -42,6 +42,10 @@ struct BookshelfView: View {
     @AppStorage("shelfLayout") private var layout: ShelfLayoutMode = .grid
     @AppStorage("shelfShowCategories") private var showCategoryChips = false
     @State private var filterProgress = "全部"
+    @State private var authorFilter: String?
+    @State private var quickFilter = ""
+    @State private var filterConditionMode = "全部满足"
+    @State private var showFilterPanel = false
     @State private var filterSize = "全部"
     @State private var filterFormat = "全部"
     @State private var filterWordCount = "全部"
@@ -88,6 +92,14 @@ struct BookshelfView: View {
         }
         if let tag = tagFilter, !tag.isEmpty {
             list = list.filter { $0.tags.contains(tag) }
+        }
+        if let a = authorFilter, !a.isEmpty {
+            list = list.filter { ($0.author ?? "").trimmingCharacters(in: .whitespaces) == a }
+        }
+        switch quickFilter {
+        case "喜欢": list = list.filter { $0.isFavorite }
+        case "弃文": list = list.filter { $0.status == .abandoned }
+        default: break
         }
         switch categoryFilter {
         case .all:
@@ -243,6 +255,17 @@ struct BookshelfView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { readingBook = read }
                 }
                 .environmentObject(library)
+            }
+            .sheet(isPresented: $showFilterPanel) {
+                ShelfFilterPanel(categoryFilter: $categoryFilter,
+                                 tagFilter: $tagFilter,
+                                 authorFilter: $authorFilter,
+                                 filterProgress: $filterProgress,
+                                 filterSize: $filterSize,
+                                 filterFormat: $filterFormat,
+                                 filterWordCount: $filterWordCount,
+                                 filterConditionMode: $filterConditionMode,
+                                 quickFilter: $quickFilter)
             }
             .onAppear {
                 let a = ProcessInfo.processInfo.arguments
@@ -591,42 +614,14 @@ struct BookshelfView: View {
     private var shelfFilterRow: some View {
         HStack {
             Spacer()
-            Menu {
-                Button("全部") { categoryFilter = .all; tagFilter = nil }
-                Button("未分类") { categoryFilter = .uncategorized; tagFilter = nil }
-                ForEach(categoryStore.categories) { c in
-                    Button(categoryStore.path(of: c)) { categoryFilter = .category(c.id); tagFilter = nil }
-                }
-                if !library.allTags.isEmpty {
-                    Divider()
-                    ForEach(library.allTags, id: \.self) { tag in
-                        Button("标签：\(tag)") { tagFilter = tag }
-                    }
-                }
-                Divider()
-                Picker("阅读进度", selection: $filterProgress) {
-                    Text("全部").tag("全部"); Text("未读").tag("未读"); Text("在读").tag("在读"); Text("已读完").tag("已读完")
-                }
-                Picker("大小", selection: $filterSize) {
-                    Text("全部").tag("全部"); Text("小于1MB").tag("小于1MB"); Text("1-5MB").tag("1-5MB"); Text("大于5MB").tag("大于5MB")
-                }
-                Picker("格式", selection: $filterFormat) {
-                    Text("全部").tag("全部"); Text("TXT").tag("TXT"); Text("EPUB").tag("EPUB"); Text("DOCX").tag("DOCX"); Text("HTML").tag("HTML")
-                }
-                Picker("字数", selection: $filterWordCount) {
-                    Text("全部").tag("全部"); Text("小于10万").tag("小于10万"); Text("10-50万").tag("10-50万"); Text("大于50万").tag("大于50万")
-                }
-                if hasExtraFilters {
-                    Button("清除筛选") {
-                        filterProgress = "全部"; filterSize = "全部"; filterFormat = "全部"; filterWordCount = "全部"
-                    }
-                }
-            } label: {
+            Button { showFilterPanel = true } label: {
                 HStack(spacing: 4) {
-                    Text(hasExtraFilters ? "\(filterLabel) · 已筛选" : filterLabel).font(.system(size: 15, weight: .semibold)).foregroundColor(palette.textPrimary)
+                    Text(hasExtraFilters ? "\(filterLabel) · 已筛选" : filterLabel)
+                        .font(.system(size: 15, weight: .semibold)).foregroundColor(palette.textPrimary)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundColor(palette.textPrimary)
                 }
             }
+            .buttonStyle(.plain)
             Spacer()
         }
         .padding(.top, 2)
