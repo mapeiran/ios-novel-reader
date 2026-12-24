@@ -97,6 +97,7 @@ final class ReaderSettings: ObservableObject {
     @Published var sliderShowButtons: Bool { didSet { defaults.set(sliderShowButtons, forKey: "reader.sliderShowButtons") } }
     @Published var scrollShowStatusBar: Bool { didSet { defaults.set(scrollShowStatusBar, forKey: "reader.scrollShowStatusBar") } }
     @Published var topBarStyle: String { didSet { defaults.set(topBarStyle, forKey: "reader.topBarStyle") } }
+    @Published var topBarDropdownStyle: String { didSet { defaults.set(topBarDropdownStyle, forKey: "reader.topBarDropdownStyle") } }
     @Published var readerMenuStyle: String { didSet { defaults.set(readerMenuStyle, forKey: "reader.readerMenuStyle") } }
     @Published var headerText: String { didSet { defaults.set(headerText, forKey: "reader.headerText") } }
     @Published var footerText: String { didSet { defaults.set(footerText, forKey: "reader.footerText") } }
@@ -165,6 +166,7 @@ final class ReaderSettings: ObservableObject {
         sliderShowButtons = d.bool(forKey: "reader.sliderShowButtons")
         scrollShowStatusBar = d.object(forKey: "reader.scrollShowStatusBar") != nil ? d.bool(forKey: "reader.scrollShowStatusBar") : true
         topBarStyle = d.string(forKey: "reader.topBarStyle") ?? "大标题"
+        topBarDropdownStyle = d.string(forKey: "reader.topBarDropdownStyle") ?? "现代样式"
         readerMenuStyle = d.string(forKey: "reader.readerMenuStyle") ?? "现代样式"
         headerText = d.string(forKey: "reader.headerText") ?? ""
         footerText = d.string(forKey: "reader.footerText") ?? ""

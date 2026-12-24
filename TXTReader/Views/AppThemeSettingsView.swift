@@ -85,6 +85,9 @@ struct AppThemeSettingsView: View {
                 Picker("顶栏样式", selection: $settings.topBarStyle) {
                     Text("大标题").tag("大标题"); Text("传统样式").tag("传统样式")
                 }
+                Picker("顶栏下拉菜单样式", selection: $settings.topBarDropdownStyle) {
+                    Text("现代样式").tag("现代样式"); Text("传统样式").tag("传统样式")
+                }
                 Toggle("书架动效", isOn: $settings.shelfAnimation)
                 Toggle("封面显示圆角", isOn: $settings.shelfCoverCorner)
                 Toggle("封面显示阴影", isOn: $settings.shelfCoverShadow)

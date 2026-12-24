@@ -28,6 +28,8 @@ struct ReadingoShellView: View {
     @State private var debugShowAdvanced = false
     @State private var debugShowStorage = false
     @Environment(\.appPalette) private var palette
+    @EnvironmentObject private var settings: ReaderSettings
+    @State private var showMoreLegacy = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -133,17 +135,47 @@ struct ReadingoShellView: View {
             }
             .buttonStyle(.plain)
 
-            Menu { shelfMoreMenuItems } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(palette.textPrimary)
-                    .frame(width: 34, height: 34)
-                    .background(palette.surface, in: Circle())
-                    .overlay(Circle().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
+            if settings.topBarDropdownStyle == "传统样式" {
+                Button { showMoreLegacy = true } label: { moreButtonLabel }
+                    .buttonStyle(.plain)
+            } else {
+                Menu { shelfMoreMenuItems } label: { moreButtonLabel }
             }
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
+        .confirmationDialog("更多", isPresented: $showMoreLegacy, titleVisibility: .visible) {
+            legacyMoreItems
+        }
+    }
+
+    private var moreButtonLabel: some View {
+        Image(systemName: "ellipsis")
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundColor(palette.textPrimary)
+            .frame(width: 34, height: 34)
+            .background(palette.surface, in: Circle())
+            .overlay(Circle().stroke(palette.divider.opacity(0.6), lineWidth: 0.5))
+    }
+
+    @ViewBuilder
+    private var legacyMoreItems: some View {
+        Button("导入图书") { NotificationCenter.default.post(name: .readingoImportBooks, object: nil) }
+        Button("选择") { NotificationCenter.default.post(name: .readingoShelfSelect, object: nil) }
+        Button("分类管理") { NotificationCenter.default.post(name: .readingoOpenCategoryManager, object: nil) }
+        Button("书架上显示分类") {
+            let k = "shelfShowCategories"
+            UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: k), forKey: k)
+        }
+        Button("随机预览") { NotificationCenter.default.post(name: .readingoRandomBook, object: nil) }
+        Button("随机主题") { if let t = AppTheme.all.randomElement() { AppThemeStore.shared.selectedID = t.id } }
+        ForEach(ShelfLayoutMode.allCases) { m in
+            Button("书架样式：\(m.rawValue)") { NotificationCenter.default.post(name: .readingoSetShelfLayout, object: m.rawValue) }
+        }
+        ForEach(ShelfSort.allCases) { s in
+            Button("排序：\(s.rawValue)") { NotificationCenter.default.post(name: .readingoSetShelfSort, object: s.rawValue) }
+        }
+        Button("取消", role: .cancel) {}
     }
 
     @ViewBuilder
